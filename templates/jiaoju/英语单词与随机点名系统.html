@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>页面跳转中...</title>
+    <!-- 使用 meta refresh 标签实现立即跳转 -->
+    <meta http-equiv="refresh" content="0;url=http://<ip>/random_word/">
+    <style>
+        /* 简单的页面样式，显示跳转信息 */
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin-top: 50px;
+            line-height: 1.6;
+        }
+        .message {
+            font-size: 18px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="message">
+        <p>正在跳转到目标网址...</p>
+        <p>如果您的浏览器没有自动跳转，请 <a href="http://<ip>/random_word/">点击这里</a>。</p>
+    </div>
+
+    <script>
+        // 使用 JavaScript 作为备选方案，确保跳转
+        // 虽然 meta refresh 通常足够，但 JS 可以提供更多控制
+        window.onload = function() {
+            // 立即跳转到目标网址
+            window.location.href = "http://<ip>/random_word/";
+        };
+    </script>
+</body>
+</html>

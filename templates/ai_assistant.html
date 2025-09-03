@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI助学助手</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2980b9;
+            --text-color: #333;
+            --bg-color: #f8f9fa;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --user-message-bg: #dcf8c6;
+            --ai-message-bg: #ffffff;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        body {
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #a1c4fd 0%, #c2e9fb 100%);
+            z-index: -1;
+        }
+        
+        .main-container {
+            flex: 1;
+            display: flex;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            gap: 20px;
+        }
+        
+        .container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+        
+        .header h1 {
+            color: var(--primary-color);
+            margin: 0;
+            font-weight: 700;
+        }
+        
+        .chat-container {
+            flex: 1;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-header {
+            padding: 15px 20px;
+            background-color: rgba(52, 152, 219, 0.1);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .chat-header h2 {
+            margin: 0;
+            font-size: 1.2rem;
+            color: var(--primary-color);
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message {
+            max-width: 75%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            box-shadow: var(--shadow);
+        }
+        
+        .message.user {
+            align-self: flex-end;
+            background-color: var(--user-message-bg);
+            border-bottom-right-radius: 4px;
+        }
+        
+        .message.ai {
+            align-self: flex-start;
+            background-color: var(--ai-message-bg);
+            border-bottom-left-radius: 4px;
+        }
+        
+        .message-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+            font-size: 0.85rem;
+            color: #666;
+        }
+        
+        .message-header i {
+            margin-right: 6px;
+            color: var(--primary-color);
+        }
+        
+        .message-content {
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+        
+        .chat-input-area {
+            padding: 20px;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+            background: var(--glass-bg);
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+        
+        .input-group textarea {
+            flex: 1;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            padding: 10px 15px;
+            resize: none;
+            font-size: 0.95rem;
+            min-height: 50px;
+            max-height: 150px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        .input-group textarea:focus {
+            border-color: var(--primary-color);
+        }
+        
+        .input-group button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            flex-shrink: 0;
+        }
+        
+        .input-group button:hover {
+            background-color: var(--secondary-color);
+            transform: scale(1.05);
+        }
+        
+        .spinner-border {
+            display: inline-block;
+            width: 1rem;
+            height: 1rem;
+            vertical-align: text-bottom;
+            border: .25em solid currentColor;
+            border-right-color: transparent;
+            border-radius: 50%;
+            animation: spinner-rotate .75s linear infinite;
+        }
+        
+        @keyframes spinner-rotate {
+            to { transform: rotate(360deg); }
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 15px;
+            margin-top: 20px;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        /* 增强的Markdown内容样式 */
+        .message-content h1, .message-content h2, .message-content h3,
+        .message-content h4, .message-content h5, .message-content h6 {
+            margin-top: 15px;
+            margin-bottom: 8px;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        .message-content h1 { font-size: 1.5rem; }
+        .message-content h2 { font-size: 1.3rem; }
+        .message-content h3 { font-size: 1.2rem; }
+        .message-content h4, .message-content h5, .message-content h6 { font-size: 1.1rem; }
+        
+        .message-content p { margin: 8px 0; }
+        
+        .message-content ul, .message-content ol { 
+            margin: 8px 0;
+            padding-left: 25px;
+        }
+        
+        .message-content li { margin: 3px 0; }
+        
+        .message-content code { 
+            background-color: #f0f0f0;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        
+        .message-content pre { 
+            background-color: #f0f0f0;
+            padding: 12px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 12px 0;
+        }
+        
+        .message-content pre code { 
+            background-color: transparent;
+            padding: 0;
+        }
+        
+        .message-content blockquote {
+            border-left: 4px solid var(--primary-color);
+            padding-left: 12px;
+            margin: 12px 0;
+            color: #666;
+        }
+        
+        .message-content a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+        
+        .message-content a:hover {
+            text-decoration: underline;
+        }
+        
+        /* 提示词列表样式 */
+        .prompts-sidebar {
+            width: 300px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            box-shadow: var(--shadow);
+            padding: 20px;
+            height: fit-content;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+        
+        .prompts-sidebar h3 {
+            color: var(--primary-color);
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+        
+        .prompt-category {
+            margin-bottom: 20px;
+        }
+        
+        .prompt-category h4 {
+            color: var(--secondary-color);
+            margin: 10px 0;
+            font-size: 1.1rem;
+        }
+        
+        .prompt-item {
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: rgba(255, 255, 255, 0.5);
+            border-radius: 8px;
+            border-left: 3px solid var(--primary-color);
+        }
+        
+        .prompt-item .prompt-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--text-color);
+        }
+        
+        .prompt-item .prompt-content {
+            font-size: 0.9rem;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        
+        .prompt-item .prompt-example {
+            font-size: 0.85rem;
+            color: #777;
+            font-style: italic;
+            padding-left: 10px;
+            border-left: 2px solid #ddd;
+        }
+        
+        .copy-prompt-btn {
+            background-color: transparent;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 5px;
+        }
+        
+        .copy-prompt-btn:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 1024px) {
+            .main-container {
+                flex-direction: column;
+            }
+            
+            .prompts-sidebar {
+                width: 100%;
+                margin-top: 20px;
+                max-height: 400px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 10px;
+            }
+            
+            .message {
+                max-width: 85%;
+            }
+            
+            .header,
+            .chat-container,
+            .prompts-sidebar {
+                border-radius: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-container">
+        <div class="container">
+            <div class="header">
+                <h1>AI助学助手</h1>
+            </div>
+            
+            <div class="chat-container">
+                <div class="chat-header">
+                    <h2>智能学习助手</h2>
+                    <form method="post" action="{% url 'ai_assistant' %}" style="display: inline;">
+                        {% csrf_token %}
+                        <button type="submit" name="clear_history" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-trash-alt"></i> 清除历史
+                        </button>
+                    </form>
+                </div>
+                
+                <div id="chat-messages" class="chat-messages">
+                    <!-- 显示聊天历史 -->
+                    {% if request.session.ai_messages %}
+                        {% for msg in request.session.ai_messages %}
+                            <div class="message {{ msg.role }}">
+                                <div class="message-header">
+                                    {% if msg.role == 'user' %}
+                                        <i class="fas fa-user"></i>
+                                        <span>你</span>
+                                    {% else %}
+                                        <i class="fas fa-robot"></i>
+                                        <span>AI助手</span>
+                                    {% endif %}
+                                </div>
+                                <div class="message-content">
+                                    {% if msg.role == 'ai' %}
+                                        {{ msg.content|safe }}
+                                    {% else %}
+                                        {{ msg.content }}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="message ai">
+                            <div class="message-header">
+                                <i class="fas fa-robot"></i>
+                                <span>AI助手</span>
+                            </div>
+                            <div class="message-content">
+                                你好！我是你的AI助学助手，有什么可以帮助你的吗？无论是解答问题、辅导学习，还是提供学习建议，我都很乐意帮助你！
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="chat-input-area">
+                    <form id="chat-form" class="input-group" method="post" action="{% url 'ai_assistant' %}">
+                        {% csrf_token %}
+                        <textarea id="user-input" name="question" placeholder="输入你的问题..." required></textarea>
+                        <button type="submit" class="btn-send">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="footer">
+                <p>&copy; 2023 AI助学助手 | 让学习更高效</p>
+            </div>
+        </div>
+        
+        <!-- 提示词列表侧边栏 -->
+        <div class="prompts-sidebar">
+            <h3><i class="fas fa-lightbulb"></i> 提示词模板</h3>
+            <div id="prompts-container">
+                <!-- 提示词内容将通过JavaScript加载 -->
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const chatForm = document.getElementById('chat-form');
+            const userInput = document.getElementById('user-input');
+            const chatMessages = document.getElementById('chat-messages');
+            const submitBtn = chatForm.querySelector('button[type="submit"]');
+            const promptsContainer = document.getElementById('prompts-container');
+            
+            // 配置marked.js - 使用新版API
+            marked.setOptions({
+                breaks: true,
+                gfm: true,
+                mangle: false,
+                headerIds: true,
+                silent: false
+            });
+            
+            // 滚动到底部的函数
+            function scrollToBottom() {
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            
+            // 初始时滚动到底部
+            scrollToBottom();
+            
+            // 文本框高度自适应
+            userInput.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 150) + 'px';
+            });
+            
+            // 添加按回车键发送消息的功能（shift+enter换行）
+            userInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    chatForm.dispatchEvent(new Event('submit'));
+                }
+            });
+            
+            // 获取CSRF令牌的辅助函数
+            function getCSRFToken() {
+                const cookieValue = document.cookie
+                    .split('; ') 
+                    .find(row => row.startsWith('csrftoken=')) 
+                    ?.split('=')[1];
+                return cookieValue || '';
+            }
+            
+            // HTML转义函数，防止XSS攻击
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+            
+            // 简单的HTML安全过滤函数
+            function sanitizeHtml(html) {
+                const temp = document.createElement('div');
+                temp.innerHTML = html;
+                
+                // 移除script标签
+                const scripts = temp.querySelectorAll('script');
+                scripts.forEach(script => script.remove());
+                
+                // 移除on*属性防止XSS
+                const elements = temp.querySelectorAll('*');
+                elements.forEach(el => {
+                    Array.from(el.attributes).forEach(attr => {
+                        if (attr.name.toLowerCase().startsWith('on')) {
+                            el.removeAttribute(attr.name);
+                        }
+                    });
+                });
+                
+                return temp.innerHTML;
+            }
+            
+            // 解析markdown的函数
+            function parseMarkdown(text) {
+                try {
+                    // 直接解析markdown
+                    const html = marked.parse(text);
+                    // 使用sanitizeHtml进行安全过滤
+                    const sanitizedHtml = sanitizeHtml(html);
+                    return sanitizedHtml;
+                } catch (e) {
+                    console.error('解析markdown失败:', e);
+                    // 失败时返回原始文本（已转义）
+                    return escapeHtml(text);
+                }
+            }
+            
+            // 加载提示词文件
+            function loadPrompts() {
+                // 使用fetch API加载num.txt文件
+                fetch('/static/tishi/num.txt')
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('无法加载提示词文件');
+                        }
+                        return response.text();
+                    })
+                    .then(text => {
+                        // 解析文本内容
+                        parsePrompts(text);
+                    })
+                    .catch(error => {
+                        console.error('加载提示词失败:', error);
+                        promptsContainer.innerHTML = '<p class="text-danger">无法加载提示词模板</p>';
+                    });
+            }
+            
+            // 解析提示词内容并生成HTML
+            function parsePrompts(text) {
+                // 按行分割文本
+                const lines = text.split('\n');
+                let currentCategory = '';
+                let currentPrompt = null;
+                let currentPromptIndex = 0;
+                let html = '';
+                
+                // 遍历每一行
+                for (let i = 0; i < lines.length; i++) {
+                    const line = lines[i].trim();
+                    
+                    if (!line) continue; // 跳过空行
+                    
+                    // 检查是否是类别标题（没有数字开头，不是示例，不是引号开头）
+                    if (!/^\d+\./.test(line) && !line.startsWith('示例') && !line.startsWith('"') && !line.startsWith('“')) {
+                        // 如果已经有当前类别，先结束上一个类别
+                        if (currentCategory) {
+                            if (currentPrompt) {
+                                html += '</div>'; // 结束prompt-item
+                                currentPrompt = null;
+                            }
+                            html += '</div>'; // 结束prompt-category
+                        }
+                        
+                        // 开始新类别
+                        currentCategory = line;
+                        html += `<div class="prompt-category"><h4>${currentCategory}</h4>`;
+                        currentPromptIndex = 0;
+                    }
+                    // 检查是否是提示词标题（任何数字开头）
+                    else if (/^\d+\./.test(line)) {
+                        // 如果已经有当前提示词，先结束上一个提示词
+                        if (currentPrompt) {
+                            html += '</div>';
+                        }
+                        
+                        // 开始新提示词
+                        currentPromptIndex++;
+                        const promptTitle = line.substring(line.indexOf('.') + 1).trim(); // 去掉数字和点
+                        html += `<div class="prompt-item" data-index="${currentPromptIndex}"><div class="prompt-title">${currentPromptIndex}. ${promptTitle}</div>`;
+                        currentPrompt = true;
+                    }
+                    // 检查是否是提示词内容（包含引号的内容）
+                    else if (line.includes('"') || line.includes('“') || line.includes('”')) {
+                        // 尝试提取引号中的内容，更宽松的匹配
+                        const contentMatch = line.match(/["“”](.+?)["“”]/);
+                        if (contentMatch && contentMatch[1]) {
+                            const promptContent = contentMatch[1];
+                            html += `<div class="prompt-content">${promptContent}</div>`;
+                            
+                            // 添加复制按钮
+                            html += `<button class="copy-prompt-btn" data-prompt="${escapeHtml(promptContent)}">复制提示词</button>`;
+                        }
+                    }
+                    // 检查是否是示例
+                    else if (line.startsWith('示例')) {
+                        const exampleContent = line.substring(3).trim(); // 去掉"示例"二字
+                        html += `<div class="prompt-example">示例：${exampleContent}</div>`;
+                    }
+                }
+                
+                // 关闭最后一个提示词和类别
+                if (currentPrompt) {
+                    html += '</div>';
+                }
+                if (currentCategory) {
+                    html += '</div>';
+                }
+                
+                // 设置容器内容
+                promptsContainer.innerHTML = html;
+                
+                // 添加复制按钮事件监听
+                document.querySelectorAll('.copy-prompt-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const promptText = this.getAttribute('data-prompt');
+                        userInput.value = promptText;
+                        userInput.style.height = 'auto';
+                        userInput.style.height = Math.min(userInput.scrollHeight, 150) + 'px';
+                        
+                        // 添加复制成功提示
+                        const originalText = this.textContent;
+                        this.textContent = '已复制！';
+                        this.classList.add('btn-success');
+                        
+                        setTimeout(() => {
+                            this.textContent = originalText;
+                            this.classList.remove('btn-success');
+                        }, 1500);
+                    });
+                });
+            }
+            
+            // 表单提交处理
+            chatForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // 获取用户输入
+                const userMessage = userInput.value.trim();
+                if (!userMessage) return;
+                
+                // 显示用户消息
+                const userMessageElement = document.createElement('div');
+                userMessageElement.className = 'message user';
+                userMessageElement.innerHTML = `
+                    <div class="message-header">
+                        <i class="fas fa-user"></i>
+                        <span>你</span>
+                    </div>
+                    <div class="message-content">
+                        ${escapeHtml(userMessage)}
+                    </div>
+                `;
+                chatMessages.appendChild(userMessageElement);
+                
+                // 清空输入框并重置高度
+                userInput.value = '';
+                userInput.style.height = 'auto';
+                
+                // 禁用发送按钮防止重复提交
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+                
+                // 滚动到底部显示用户消息
+                setTimeout(() => {
+                    scrollToBottom();
+                }, 100);
+                
+                // 使用fetch API发送请求
+                fetch(chatForm.action, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'X-CSRFToken': getCSRFToken()
+                    },
+                    body: new URLSearchParams({
+                        'question': userMessage
+                    })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('网络响应错误: ' + response.status);
+                    }
+                    // 先尝试解析为JSON，失败则作为文本处理
+                    const clonedResponse = response.clone();
+                    
+                    return clonedResponse.json()
+                        .then(data => ({
+                            type: 'json',
+                            data: data
+                        }))
+                        .catch(() => {
+                            return response.text().then(text => ({
+                                type: 'text',
+                                data: text
+                            }));
+                        });
+                })
+                .then(result => {
+                    // 恢复发送按钮
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+                    
+                    let aiMessageContent = '';
+                    
+                    // 处理不同格式的响应
+                    if (result.type === 'json' && result.data.response) {
+                        aiMessageContent = result.data.response;
+                    } else if (result.type === 'text') {
+                        const data = result.data;
+                        try {
+                            const parser = new DOMParser();
+                            const doc = parser.parseFromString(data, 'text/html');
+                            const aiMessageElement = doc.querySelector('#chat-messages .message.ai:last-child');
+                            
+                            if (aiMessageElement) {
+                                const contentElement = aiMessageElement.querySelector('.message-content');
+                                if (contentElement) {
+                                    aiMessageContent = contentElement.textContent.trim();
+                                }
+                            }
+                            
+                            if (!aiMessageContent && data.trim()) {
+                                aiMessageContent = data.trim();
+                            }
+                        } catch (e) {
+                            console.error('解析HTML失败:', e);
+                            aiMessageContent = data.trim() || '无法解析服务器响应';
+                        }
+                    } else {
+                        aiMessageContent = '无法解析服务器响应';
+                    }
+                    
+                    // 创建AI消息元素，解析markdown格式
+                    const newAiMessageElement = document.createElement('div');
+                    newAiMessageElement.className = 'message ai';
+                    newAiMessageElement.innerHTML = `
+                        <div class="message-header">
+                            <i class="fas fa-robot"></i>
+                            <span>AI助手</span>
+                        </div>
+                        <div class="message-content">
+                            ${parseMarkdown(aiMessageContent)}
+                        </div>
+                    `;
+                    
+                    // 添加AI消息到聊天区域
+                    chatMessages.appendChild(newAiMessageElement);
+                    
+                    // 滚动到底部显示新消息
+                    setTimeout(() => {
+                        scrollToBottom();
+                    }, 100);
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    // 恢复发送按钮
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+                    
+                    // 显示错误消息
+                    const errorMessageElement = document.createElement('div');
+                    errorMessageElement.className = 'message ai';
+                    errorMessageElement.innerHTML = `
+                        <div class="message-header">
+                            <i class="fas fa-robot"></i>
+                            <span>AI助手</span>
+                        </div>
+                        <div class="message-content">
+                            <p class="text-danger">抱歉，无法连接到服务器，请稍后再试。</p>
+                        </div>
+                    `;
+                    chatMessages.appendChild(errorMessageElement);
+                    
+                    // 滚动到底部显示错误消息
+                    setTimeout(() => {
+                        scrollToBottom();
+                    }, 100);
+                });
+            });
+            
+            // 加载提示词
+            loadPrompts();
+        });
+    </script>
+</body>
+</html>

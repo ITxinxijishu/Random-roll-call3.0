@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>随机点名系统</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.1.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const chatForm = document.getElementById('chat-form');
+            const userInput = document.getElementById('user-input');
+            const chatMessages = document.getElementById('chat-messages');
+            const loadingIndicator = document.getElementById('loading-indicator');
+            const submitBtn = chatForm.querySelector('button[type="submit"]');
+            
+            // 文本框高度自适应
+            userInput.addEventListener('input', function() {
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 150) + 'px';
+            });
+            
+            // 滚动到底部
+            function scrollToBottom() {
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            
+            scrollToBottom();
+            
+            // 添加按回车键发送消息的功能（shift+enter换行）
+            userInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault(); // 阻止默认的换行行为
+                    chatForm.dispatchEvent(new Event('submit'));
+                }
+            });
+            
+            // 表单提交处理
+            chatForm.addEventListener('submit', function(e) {
+                // 只在客户端处理，不阻止表单提交
+                loadingIndicator.classList.remove('hidden');
+                // 禁用发送按钮防止重复提交
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>';
+                
+                // 确保加载指示器显示在最底部
+                setTimeout(scrollToBottom, 100);
+            });
+        });
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --primary-light: #87CEFA;
+            --secondary: #1A365D;
+            --accent: #69b1ff;
+            --light: #f8f9fa;
+            --dark: #212529;
+        }
+        body {
+            background: linear-gradient(135deg, #87CEFA, #4A90E2, #1A365D);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+            50% {
+                background-position: 100% 50%;
+            }
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .container {
+            padding-top: 3rem;
+            padding-bottom: 3rem;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeSlideIn 0.6s ease-out forwards 0.2s;
+        }
+        .card {
+            border-radius: 1.25rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s ease;
+            border: none;
+            overflow: hidden;
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        .card-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 1.25rem;
+            text-align: center;
+        }
+        .card-body {
+            padding: 2rem;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+        }
+        #result {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--primary);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-shadow: 0 2px 10px rgba(74, 144, 226, 0.2);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border: none;
+            padding: 0.85rem 30px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            border-radius: 0.75rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(74, 144, 226, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-primary .btn-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 150px;
+            height: 150px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            transition: transform 0.5s ease;
+        }
+        .form-select {
+            padding: 0.85rem 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid #e0e0e0;
+            transition: all 0.3s ease;
+            font-size: 1.05rem;
+            background-color: rgba(255, 255, 255, 0.9);
+        }
+        .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.25);
+            outline: none;
+        }
+        .highlight {
+            animation: highlight 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes highlight {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .student-result {
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        .section-title {
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 1.5rem;
+            position: relative;
+            display: inline-block;
+        }
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 0;
+            width: 50px;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-light), var(--primary));
+            border-radius: 2px;
+        }
+        @media (max-width: 768px) {
+            .container {
+                padding-top: 2rem;
+            }
+            #result {
+                font-size: 2.5rem;
+            }
+            .card-body {
+                padding: 1.5rem;
+            }
+        }
+        .dynamic-island-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            background-color: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            z-index: 1050;
+        }
+
+        .dynamic-island-container:active {
+            transform: scale(0.98);
+        }
+        .dynamic-island-container.island-expanded:active {
+            transform: scale(0.99);
+        }
+        .dynamic-island-container.clicked {
+            animation: islandPulse 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes islandPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(0.95); }
+            100% { transform: scale(1); }
+        }
+        .island-toggle {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            transform-origin: center;
+        }
+
+        .island-toggle:active {
+            transform: scale(0.95);
+        }
+        .island-toggle.clicked {
+            animation: buttonPulse 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes buttonPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(0.9); }
+            100% { transform: scale(1); }
+        }
+        .island-content {
+            display: flex;
+            gap: 10px;
+            padding: 8px;
+            max-width: 0;
+            overflow: hidden;
+            transition: max-width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .island-expanded .island-content {
+            max-width: 800px; /* 原来是500px */
+        }
+        .island-content a.btn {
+            background-color: transparent;
+            border: 1px solid #0A2463;
+            color: #0A2463;
+            padding: 8px 15px;
+            margin: 0 2px;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .island-content a.btn:hover {
+            background-color: #0A2463;
+            color: white;
+            transform: scale(1.05);
+            border-radius: 20px;
+        }
+        .island-content .btn {
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
+        .island-content button:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+            border-radius: 20px;
+        }
+        #downloadClientBtn, #loginBtn, #classManageBtn {
+            border-radius: 20px !important;
+        }
+        .dynamic-island-container .island-content button {
+            border-radius: 20px;
+            padding: 8px 15px;
+            margin: 0 2px;
+        }
+        /* 添加用户信息显示样式 */
+        .user-info {
+            display: flex;
+            align-items: center;
+            padding: 5px 10px;
+            background-color: rgba(74, 144, 226, 0.1);
+            border-radius: 20px;
+            margin-right: 10px;
+            font-size: 0.9rem;
+        }
+        .user-info i {
+            margin-right: 5px;
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-blue-100 min-h-screen flex flex-col">
+    <div class="container mx-auto px-4 py-8 flex-grow position-relative">
+        <div class="d-md-none mb-4 text-center">
+            {% if user.is_authenticated and user.type != 'student' %}
+            <a href="{% url 'manage_banji' %}" class="btn btn-primary shadow-lg">
+                <i class="fas fa-users-cog mr-2"></i>班级管理
+            </a>
+            {% endif %}
+        </div>
+        <div class="max-w-3xl mx-auto">
+            <div class="row justify-content-center">
+                <div class="col-12 col-md-8 col-lg-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="mb-0">随机点名系统</h2>
+                        </div>
+                        <div class="card-body">
+                            <h5 class="section-title">班级选择</h5>
+                            <form method="post">
+                                {% csrf_token %}
+                                <div class="mb-4">
+                                    <select class="form-select w-100" name="class_num" required>
+                                        <option value="">请选择班级</option>
+                                        {% for class in classes %}
+                                        <option value="{{ class }}"
+                                                {% if selected_class == class %}selected{% endif %}>
+                                            {{ class }}班
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100" id="rollCallBtn">
+                                    <span class="btn-glow"></span>
+                                    开始随机点名
+                                </button>
+                            </form>
+
+                            {% if selected_student %}
+                            <div class="student-result text-center">
+                                <h5 class="text-muted mb-3">抽中学生：</h5>
+                                <div id="result" class="highlight">{{ selected_student }}</div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dynamic-island-container" id="islandContainer">
+            <button class="island-toggle" id="islandToggle">
+                <i class="fas fa-bars"></i>
+                <span class="toggle-text">菜单</span>
+            </button>
+            <div class="island-content">
+                <!-- 用户登录状态显示 -->
+                {% if user %}
+                <div class="user-info">
+                    <i class="fas fa-user"></i>
+                    <span>
+                        {% if user.type == 'student' %}
+                            <a href="{% url 'profile' %}">{{ user.username }} (学生)</a>
+                        {% elif user.type == 'class_teacher' %}
+                            <a href="{% url 'profile' %}">{{ user.username }} (班主任)</a>
+                        {% elif user.type == 'teacher' %}
+                            <a href="{% url 'profile' %}">{{ user.username }} (教师)</a>
+                        {% elif user.type == 'education_administrator' %}
+                            <a href="{% url 'profile' %}">{{ user.username }} (教育管理员)</a>
+                        {% else %}
+                            <a href="{% url 'profile' %}">{{ user.username }}</a>
+                        {% endif %}
+                    </span>
+                </div>
+                {% if user.type != 'student' %}
+                <a href="{% url 'manage_banji' %}" id="classManageBtn" class="btn me-2">
+                    <i class="fas fa-users-cog mr-2"></i>班级管理
+                </a>
+                {% endif %}
+                <!-- 添加教学教具按钮 -->
+                <a href="{% url 'teaching_tools' %}" class="btn me-2">
+                    <i class="fas fa-tools mr-2"></i>教学教具
+                </a>
+                <a href="{% url 'ai_assistant' %}" class="btn me-2">
+                    <i class="fas fa-tools mr-2"></i>ai助学
+                </a>
+                <button type="button" class="btn me-2" data-bs-toggle="modal" data-bs-target="#downloadModal">
+                    <i class="fas fa-download mr-2"></i>下载客户端
+                </button>
+                <a href="{% url 'logout' %}" class="btn">
+                    <i class="fas fa-sign-out-alt mr-2"></i>登出
+                </a>
+                {% else %}
+                <a href="{% url 'teaching_tools' %}" class="btn me-2">
+                    <i class="fas fa-tools mr-2"></i>教学教具
+                </a>
+                <a href="{% url 'ai_assistant' %}" class="btn me-2">
+                    <i class="fas fa-tools mr-2"></i>ai助学
+                </a>
+                <button type="button" class="btn me-2" data-bs-toggle="modal" data-bs-target="#downloadModal">
+                    <i class="fas fa-download mr-2"></i>下载客户端
+                </button>
+                <a href="{% url 'login' %}" id="loginBtn" class="btn">
+                    <i class="fas fa-sign-in-alt mr-2"></i>登录/注册
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        <script>
+            const btn = document.getElementById('rollCallBtn');
+            const glow = btn.querySelector('.btn-glow');
+
+            btn.addEventListener('mousemove', (e) => {
+                const rect = btn.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                glow.style.left = `${x}px`;
+                glow.style.top = `${y}px`;
+                glow.style.transform = 'translate(-50%, -50%) scale(1)';
+
+                btn.addEventListener('mouseleave', () => {
+                    glow.style.transform = 'translate(-50%, -50%) scale(0)';
+                }, { once: true });
+            });
+
+            const islandContainer = document.getElementById('islandContainer');
+            const islandToggle = document.getElementById('islandToggle');
+            const toggleText = islandToggle.querySelector('.toggle-text');
+            islandToggle.addEventListener('click', () => {
+                islandContainer.classList.add('clicked');
+                setTimeout(() => {
+                    islandContainer.classList.remove('clicked');
+                }, 400);
+                
+                islandContainer.classList.toggle('island-expanded');
+                if (islandContainer.classList.contains('island-expanded')) {
+                    toggleText.textContent = '收起';
+                } else {
+                    toggleText.textContent = '菜单';
+                }
+            });
+        </script>
+
+        <div class="modal fade" id="downloadModal" tabindex="-1" aria-labelledby="downloadModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content" style="background-color: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: none; border-radius: 1rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);">
+                    <div class="modal-header" style="border-bottom: none; padding: 1.5rem; background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%); color: white; border-radius: 1rem 1rem 0 0;">
+                        <h5 class="modal-title" id="downloadModalLabel" style="font-weight: 700;">下载客户端</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" style="filter: invert(1);"></button>
+                    </div>
+                    <div class="modal-body" style="padding: 2rem;">
+                        <div class="text-center mb-4">
+                            <i class="fas fa-download" style="font-size: 3rem; color: var(--primary); margin-bottom: 1rem;"></i>
+                            <h5>选择适合您的版本</h5>
+                            <p class="text-muted">我们提供多种平台版本供您选择</p>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <a href="/static/downloads/client-windows.exe" class="btn w-100" style="background: linear-gradient(135deg, #0078D7, #005A9E); color: white; padding: 1rem; border-radius: 0.75rem; transition: all 0.3s ease;">
+                                    <div class="d-flex align-items-center justify-content-center">
+                                        <i class="fab fa-windows" style="font-size: 1.5rem; margin-right: 1rem;"></i>
+                                        <div class="text-left">
+                                            <div style="font-weight: 600;">Windows版</div>
+                                            <div style="font-size: 0.85rem; opacity: 0.9;">适用于Windows 10及以上系统</div>
+                                        </div>
+                                        <i class="fas fa-arrow-right ms-auto"></i>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="col-12">
+                                <a href="/static/downloads/client-harmony.hap" class="btn w-100" style="background: linear-gradient(135deg, #FF7A45, #FF5630); color: white; padding: 1rem; border-radius: 0.75rem; transition: all 0.3s ease;">
+                                    <div class="d-flex align-items-center justify-content-center">
+                                        <i class="fas fa-microchip" style="font-size: 1.5rem; margin-right: 1rem;"></i>
+                                        <div class="text-left">
+                                            <div style="font-weight: 600;">鸿蒙版</div>
+                                            <div style="font-size: 0.85rem; opacity: 0.9;">适用于HarmonyOS 2.0及以上系统</div>
+                                        </div>
+                                        <i class="fas fa-arrow-right ms-auto"></i>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer" style="border-top: none; justify-content: center; padding: 1rem 2rem; background-color: rgba(255, 255, 255, 0.5); border-radius: 0 0 1rem 1rem;">
+                        <small class="text-muted">最新版本: v1.0.0 | 更新日期: 2023-11-15</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+        <script>
+            const downloadModal = new bootstrap.Modal(document.getElementById('downloadModal'), {
+                backdrop: true,
+                keyboard: true
+            });
+
+            document.getElementById('downloadModal').addEventListener('show.bs.modal', function () {
+                const modalContent = this.querySelector('.modal-content');
+                modalContent.style.opacity = '0';
+                modalContent.style.transform = 'translateY(20px)';
+                modalContent.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                
+                setTimeout(() => {
+                    modalContent.style.opacity = '1';
+                    modalContent.style.transform = 'translateY(0)';
+                }, 10);
+            });
+        </script>
+    </body>
+</html>

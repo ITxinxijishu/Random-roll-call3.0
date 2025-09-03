@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英语单词与随机点名系统</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.1.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --primary-light: #87CEFA;
+            --secondary: #1A365D;
+            --accent: #69b1ff;
+            --light: #f8f9fa;
+            --dark: #212529;
+        }
+        body {
+            background: linear-gradient(135deg, #87CEFA, #4A90E2, #1A365D);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .container {
+            padding-top: 1.5rem;
+            padding-bottom: 1.5rem;
+        }
+        .card {
+            border-radius: 1.25rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s ease;
+            border: none;
+            overflow: hidden;
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            height: 100%;
+        }
+        .card-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 1rem;
+            text-align: center;
+        }
+        .card-body {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+        }
+        .result-text {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-shadow: 0 2px 10px rgba(74, 144, 226, 0.2);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border: none;
+            padding: 0.75rem 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 0.75rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(74, 144, 226, 0.3);
+            position: relative;
+            overflow: hidden;
+            margin-top: auto;
+        }
+        .btn-primary .btn-glow {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 150px;
+            height: 150px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            transition: transform 0.5s ease;
+        }
+        .form-select,
+        .form-check-input {
+            border-radius: 0.75rem;
+            transition: all 0.3s ease;
+        }
+        .form-select {
+            padding: 0.75rem;
+            border: 1px solid #e0e0e0;
+            font-size: 0.95rem;
+            background-color: rgba(255, 255, 255, 0.9);
+        }
+        .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.25);
+            outline: none;
+        }
+        .highlight {
+            animation: highlight 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes highlight {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .result-box {
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 1rem;
+            padding: 1rem;
+            margin-top: 1rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            display: none;
+        }
+        .section-title {
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 1rem;
+            position: relative;
+            display: inline-block;
+            font-size: 1.1rem;
+        }
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 0;
+            width: 40px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-light), var(--primary));
+            border-radius: 2px;
+        }
+        .audio-icon {
+            color: var(--primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+        }
+        .audio-icon:hover {
+            color: var(--secondary);
+            transform: scale(1.1);
+        }
+        .unit-checkboxes {
+            max-height: 150px;
+            overflow-y: auto;
+            padding: 8px;
+            border: 1px solid #e0e0e0;
+            border-radius: 0.75rem;
+            background-color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 1rem;
+        }
+        .form-check {
+            margin-bottom: 0.4rem;
+        }
+        .form-check-label {
+            font-size: 0.9rem;
+        }
+        .feature-divider {
+            border: none;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--primary-light), transparent);
+            margin: 1.5rem 0;
+        }
+        .collapsible-section {
+            margin-bottom: 1rem;
+        }
+        .collapsible-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            padding: 0.5rem 0;
+        }
+        .collapsible-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+        }
+        .collapsible-content.expanded {
+            max-height: 500px;
+        }
+        @media (max-width: 992px) {
+            .card-col {
+                margin-bottom: 1.5rem;
+            }
+        }
+        @media (max-width: 768px) {
+            .container {
+                padding-top: 1rem;
+            }
+            .result-text {
+                font-size: 1.5rem;
+            }
+            .card-body {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container mx-auto px-3 py-4">
+        <div class="row">
+            <!-- 随机点名功能 -->
+            <div class="col-lg-4 col-md-6 card-col">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="mb-0">随机点名</h4>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" id="rollCallForm">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="roll_call">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">选择班级：</label>
+                                <select class="form-select w-100" name="class_num" required>
+                                    <option value="">请选择班级</option>
+                                    {% for class in classes %}
+                                    <option value="{{ class }}"
+                                            {% if selected_class == class %}selected{% endif %}>
+                                        {{ class }}班
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100" id="rollCallBtn">
+                                <span class="btn-glow"></span>
+                                <i class="fas fa-random me-2"></i>开始随机点名
+                            </button>
+                        </form>
+
+                        {% if selected_student %}
+                        <div class="result-box text-center mt-3 expanded">
+                            <h6 class="text-muted mb-2">抽中学生：</h6>
+                            <div id="studentResult" class="result-text highlight">{{ selected_student }}</div>
+                            {% if selected_class %}
+                            <p class="mt-1 text-muted small">班级：{{ selected_class }}班</p>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 随机单词功能 -->
+            <div class="col-lg-4 col-md-6 card-col">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="mb-0">英语单词</h4>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" id="wordForm">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="random_word">
+                            
+                            <div class="collapsible-section">
+                                <div class="collapsible-header" onclick="toggleCollapse('unitCollapse')">
+                                    <label class="form-label fw-bold">选择单词单元：</label>
+                                    <i class="fas fa-chevron-down"></i>
+                                </div>
+                                <div class="collapsible-content" id="unitCollapse">
+                                    <div class="unit-checkboxes">
+                                        {% for unit in units %}
+                                        <div class="form-check">
+                                            <input class="form-check-input unit-checkbox" type="checkbox" name="selected_units" value="{{ unit }}" id="unit-{{ forloop.counter }}" checked>
+                                            <label class="form-check-label" for="unit-{{ forloop.counter }}">{{ unit }}</label>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary w-100" id="randomWordBtn">
+                                <i class="fas fa-random me-2"></i>随机选择单词
+                            </button>
+                        </form>
+
+                        {% if selected_word %}
+                        <div class="result-box text-center mt-3 expanded">
+                            <h6 class="text-muted mb-2">随机单词：</h6>
+                            <div id="wordResult" class="result-text highlight mb-2">
+                                <span id="chineseMeaning">{{ selected_word_chinese }}</span>
+                                <span id="englishWord" style="display:none;">{{ selected_word_english }}</span>
+                                <!-- 添加明确的显示英文按钮 -->
+                                <button id="showEnglishBtn" class="ms-2 btn btn-primary btn-sm" onclick="showEnglishAndPlayAudio('{{ selected_word_english }}')">
+                                    显示英文
+                                </button>
+                                {% if audio_exists %}
+                                <span class="ms-2" title="播放发音">
+                                    <i class="audio-icon fas fa-volume-up" onclick="playAudio('{{ selected_word_english }}')"></i>
+                                </span>
+                                {% endif %}
+                            </div>
+                            {% if selected_unit %}
+                            <p class="mt-1 text-muted small">来自单元：{{ selected_unit }}</p>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 一键双随机功能 -->
+            <div class="col-lg-4 col-md-12 card-col">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="mb-0">一键双随机</h4>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" id="bothRandomForm">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="both_random">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">选择班级：</label>
+                                <select class="form-select w-100" name="class_num" required>
+                                    <option value="">请选择班级</option>
+                                    {% for class in classes %}
+                                    <option value="{{ class }}"
+                                            {% if selected_class == class %}selected{% endif %}>
+                                        {{ class }}班
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="collapsible-section">
+                                <div class="collapsible-header" onclick="toggleCollapse('bothUnitCollapse')">
+                                    <label class="form-label fw-bold">选择单词单元：</label>
+                                    <i class="fas fa-chevron-down"></i>
+                                </div>
+                                <div class="collapsible-content" id="bothUnitCollapse">
+                                    <div class="unit-checkboxes">
+                                        {% for unit in units %}
+                                        <div class="form-check">
+                                            <input class="form-check-input both-unit-checkbox" type="checkbox" name="selected_units" value="{{ unit }}" id="both-unit-{{ forloop.counter }}" checked>
+                                            <label class="form-check-label" for="both-unit-{{ forloop.counter }}">{{ unit }}</label>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-primary w-100" id="bothRandomBtn">
+                                <span class="btn-glow"></span>
+                                <i class="fas fa-random me-2"></i>同时随机点名和单词
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 音频元素，默认隐藏 -->
+    <audio id="wordAudio" preload="none">
+        <source src="" type="audio/mpeg">
+        您的浏览器不支持音频播放。
+    </audio>
+
+    <script>
+        // 页面加载时初始化可折叠区域
+        document.addEventListener('DOMContentLoaded', function() {
+            // 默认展开所有可折叠区域
+            document.querySelectorAll('.collapsible-content').forEach(function(el) {
+                el.classList.add('expanded');
+            });
+            
+            // 如果有结果显示，确保它们可见
+            if (document.querySelector('#studentResult')) {
+                document.querySelector('.result-box').style.display = 'block';
+            }
+            if (document.querySelector('#wordResult')) {
+                document.querySelectorAll('.result-box')[1].style.display = 'block';
+            }
+        });
+
+        // 切换折叠区域
+        function toggleCollapse(id) {
+            const element = document.getElementById(id);
+            element.classList.toggle('expanded');
+            
+            // 更新图标
+            const icon = element.previousElementSibling.querySelector('i');
+            if (element.classList.contains('expanded')) {
+                icon.classList.remove('fa-chevron-down');
+                icon.classList.add('fa-chevron-up');
+            } else {
+                icon.classList.remove('fa-chevron-up');
+                icon.classList.add('fa-chevron-down');
+            }
+        }
+
+        // 显示英文并播放音频
+        function showEnglishAndPlayAudio(englishWord) {
+            const chineseElement = document.getElementById('chineseMeaning');
+            const englishElement = document.getElementById('englishWord');
+            const showEnglishBtn = document.getElementById('showEnglishBtn');
+            
+            // 检查是否已经显示了英文
+            if (englishElement.style.display === 'none') {
+                // 显示英文单词
+                chineseElement.textContent += ' - ';
+                englishElement.style.display = 'inline';
+                
+                // 隐藏按钮，避免重复点击
+                showEnglishBtn.style.display = 'none';
+                
+                // 如果有音频文件，自动播放
+                const audioIcon = document.querySelector('.audio-icon');
+                if (audioIcon) {
+                    playAudio(englishWord);
+                }
+            }
+        }
+
+        // 播放单词音频
+        function playAudio(word) {
+            const audio = document.getElementById('wordAudio');
+            audio.src = `/static/English/${word.toLowerCase()}.mp3`;
+            audio.play().catch(error => {
+                console.log('音频播放失败:', error);
+            });
+        }
+
+        // 表单提交时确保至少选择了一个单元
+        document.getElementById('wordForm').addEventListener('submit', function(e) {
+            const checkboxes = document.querySelectorAll('.unit-checkbox:checked');
+            if (checkboxes.length === 0) {
+                e.preventDefault();
+                alert('请至少选择一个单词单元。');
+            }
+        });
+
+        // 为随机选择按钮添加悬停效果
+        const randomWordBtn = document.getElementById('randomWordBtn');
+        randomWordBtn.addEventListener('mouseover', function() {
+            this.style.transform = 'translateY(-2px)';
+            this.style.boxShadow = '0 6px 20px rgba(74, 144, 226, 0.4)';
+        });
+        randomWordBtn.addEventListener('mouseout', function() {
+            this.style.transform = 'translateY(0)';
+            this.style.boxShadow = '0 4px 15px rgba(74, 144, 226, 0.3)';
+        });
+
+        // 为随机点名按钮添加悬停效果
+        const rollCallBtn = document.getElementById('rollCallBtn');
+        const glow = rollCallBtn.querySelector('.btn-glow');
+
+        rollCallBtn.addEventListener('mousemove', (e) => {
+            const rect = rollCallBtn.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            glow.style.left = `${x}px`;
+            glow.style.top = `${y}px`;
+            glow.style.transform = 'translate(-50%, -50%) scale(1)';
+
+            rollCallBtn.addEventListener('mouseleave', () => {
+                glow.style.transform = 'translate(-50%, -50%) scale(0)';
+            }, { once: true });
+        });
+
+        // 为一键双随机表单添加提交验证
+        document.getElementById('bothRandomForm').addEventListener('submit', function(e) {
+            const checkboxes = document.querySelectorAll('.both-unit-checkbox:checked');
+            if (checkboxes.length === 0) {
+                e.preventDefault();
+                alert('请至少选择一个单词单元。');
+            }
+        });
+
+        // 为一键双随机按钮添加悬停效果
+        const bothRandomBtn = document.getElementById('bothRandomBtn');
+        const bothGlow = bothRandomBtn.querySelector('.btn-glow');
+
+        bothRandomBtn.addEventListener('mousemove', (e) => {
+            const rect = bothRandomBtn.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            bothGlow.style.left = `${x}px`;
+            bothGlow.style.top = `${y}px`;
+            bothGlow.style.transform = 'translate(-50%, -50%) scale(1)';
+
+            bothRandomBtn.addEventListener('mouseleave', () => {
+                bothGlow.style.transform = 'translate(-50%, -50%) scale(0)';
+            }, { once: true });
+        });
+    </script>
+</body>
+</html>

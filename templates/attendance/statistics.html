@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生点名统计</title>
+    <style>
+        :root {
+            --primary-color: #165DFF;
+            --primary-light: rgba(22, 93, 255, 0.15);
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.3);
+            --text-color: #333333;
+            --shadow: 0 8px 32px rgba(31, 38, 135, 0.15);
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background: linear-gradient(135deg, #e0f7ff 0%, #bbdefb 100%);
+            min-height: 100vh;
+            padding: 20px;
+            backdrop-filter: blur(0);
+            /* 移除 overflow: hidden; 或改为 auto */
+            overflow: auto;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(12px);
+        }
+        
+        h1, h2 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+        
+        .tabs {
+            display: flex;
+            margin: 20px 0;
+            border-bottom: 1px solid var(--glass-border);
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            margin-right: 5px;
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+        
+        .tab.active {
+            border-bottom-color: var(--primary-color);
+            color: var(--primary-color);
+            font-weight: bold;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 8px 8px 0 0;
+        }
+        
+        .tab-content {
+            display: none;
+            padding: 20px;
+            background: var(--glass-bg);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(10px);
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* 在现有CSS中添加 */
+        body {
+            overflow: hidden;
+        }
+        
+        .table-container {
+            overflow-x: hidden;
+        }
+        
+        /* 修改原有.table-container样式 */
+        .table-container {
+            overflow-x: auto;
+            width: 100%;
+            padding-bottom: 15px; /* 保留底部间距 */
+            max-height: calc(100vh - 300px); /* 添加最大高度限制，确保页面可以滚动 */
+            overflow-y: auto; /* 允许垂直滚动 */
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        
+        th {
+            background-color: var(--primary-light);
+            color: var(--primary-color);
+        }
+        
+        tr:hover {
+            background-color: rgba(255, 255, 255, 0.6);
+            transform: translateX(3px);
+            transition: all 0.2s ease;
+        }
+        
+        .badge-primary {
+            background-color: rgba(22, 93, 255, 0.7);
+            color: white;
+            padding: 3px 8px;
+            border-radius: 12px;
+            backdrop-filter: blur(3px);
+        }
+        
+        .class-header {
+            background-color: var(--primary-light);
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .class-filter {
+            margin-bottom: 15px;
+            text-align: right;
+        }
+        
+        select, input {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid var(--glass-border);
+            border-radius: 6px;
+            padding: 6px 12px;
+            backdrop-filter: blur(5px);
+        }
+        
+        .select-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+        
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23165DFF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 8px center;
+            padding-right: 30px;
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid var(--glass-border);
+            color: var(--primary-color);
+            backdrop-filter: blur(8px);
+            padding: 6px 12px;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.9);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(22, 93, 255, 0.15);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div style="text-align: right; margin-bottom: 15px;">
+            <a href="{% url 'manage_banji' %}" class="btn-secondary">
+                <i class="fas fa-arrow-left me-1"></i>返回班级管理
+            </a>
+        </div>
+        
+        <header>
+            <h1>学生点名统计</h1>
+            <p>按班级、日期和学生查看点名统计</p>
+        </header>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="class">按班级统计</div>
+            <div class="tab" data-tab="date">按日期统计</div>
+            <div class="tab" data-tab="student">按学生统计</div>
+        </div>
+        
+        <div class="tab-content active" id="class-tab">
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>班级</th>
+                            <th>总点名次数</th>
+                            <th>最近点名时间</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in class_stats %}
+                        <tr>
+                            <td>{{ entry.class_name }}</td>
+                            <td>
+                                <span class="badge-primary">{{ entry.total_attendances }}</span>
+                            </td>
+                            <td>
+                                {% if entry.last_time %}
+                                    {{ entry.last_time }}
+                                {% else %}
+                                    无记录
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3">暂无数据</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="date-tab">
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>日期</th>
+                            <th>总点名次数</th>
+                            <th>最近点名时间</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in date_stats %}
+                        <tr>
+                            <td>{{ entry.timestamp__date }}</td>
+                            <td>
+                                <span class="badge-primary">{{ entry.total_attendances }}</span>
+                            </td>
+                            <td>
+                                {% if entry.last_time %}
+                                    {{ entry.last_time }}
+                                {% else %}
+                                    无记录
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3">暂无数据</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="student-tab">
+            <div class="table-container">
+                <div class="class-filter">
+                    <label for="class-select" style="margin-right: 10px;">班级筛选：</label>
+                    <select id="class-select" style="display: inline-block; width: auto;">
+                        <option value="all">所有班级</option>
+                        {% for class in class_groups %}
+                        <option value="{{ class.grouper }}">{{ class.grouper }}班</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                {% load division_filter %}
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>班级</th>
+                            <th>学生姓名</th>  <!-- 新增学生姓名列 -->
+                            <th>点名次数</th>
+                            <th>点名率</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in student_stats %}  <!-- 数据源从class_stats改为student_stats -->
+                        <tr>
+                            <td>{{ entry.class_name }}</td>
+                            <td>{{ entry.student_name }}</td>
+                            <td>{{ entry.total_attendances }}</td>
+                            <td>{{ entry.total_attendances|div:entry.class_total|floatformat:2 }}%</td>  <!-- 修改分母为班级总次数 -->
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4">暂无数据</td></tr>  <!-- colspan从3调整为4 -->
+                        {% endfor %}
+                    </tbody>
+                </table>
+                
+                <style>
+                    .badge-primary {
+                        min-width: 65px;
+                        display: inline-block;
+                        text-align: center;
+                    }
+                    
+                    @media (max-width: 768px) {
+                        th:nth-child(3),
+                        td:nth-child(3) {
+                            min-width: 80px;
+                        }
+                    }
+                </style>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 切换标签功能
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                tab.classList.add('active');
+                const tabId = tab.getAttribute('data-tab');
+                document.getElementById(`${tabId}-tab`).classList.add('active');
+            });
+        });
+        
+        // 班级筛选功能
+        document.addEventListener('DOMContentLoaded', function() {
+            const classSelect = document.getElementById('class-select');
+            if (classSelect) {
+                classSelect.addEventListener('change', function() {
+                    const selectedClass = this.value;
+                    const classHeaders = document.querySelectorAll('#student-tab .class-header');
+                    
+                    classHeaders.forEach(header => {
+                        const classData = header.getAttribute('data-class');
+                        if (selectedClass === 'all' || classData === selectedClass) {
+                            header.style.display = '';
+                            const studentRows = document.querySelectorAll(`#student-tab tbody tr[data-class="${classData}"]`);
+                            studentRows.forEach(row => row.style.display = '');
+                        } else {
+                            header.style.display = 'none';
+                            const studentRows = document.querySelectorAll(`#student-tab tbody tr[data-class="${classData}"]`);
+                            studentRows.forEach(row => row.style.display = 'none');
+                        }
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教学工具列表</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.1.3/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --primary-light: #87CEFA;
+            --secondary: #1A365D;
+            --accent: #69b1ff;
+            --light: #f8f9fa;
+            --dark: #212529;
+        }
+        body {
+            background: linear-gradient(135deg, #87CEFA, #4A90E2, #1A365D);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            padding-top: 20px;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .container {
+            padding: 2rem;
+        }
+        .card {
+            border-radius: 1.25rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            border: none;
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            overflow: hidden; /* 添加此行确保内部元素不超出圆角 */
+        }
+        .card-header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 1.25rem;
+            text-align: center;
+        }
+        .card-body {
+            padding: 2rem;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border: none;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        /* 灵动岛样式 */
+        .dynamic-island-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            background-color: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            z-index: 1050;
+        }
+        .island-toggle {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 30px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+        .island-content {
+            display: flex;
+            gap: 10px;
+            padding: 8px;
+            max-width: 0;
+            overflow: hidden;
+            transition: max-width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .island-expanded .island-content {
+            max-width: 800px;
+        }
+        .island-content a.btn {
+            background-color: transparent;
+            border: 1px solid #0A2463;
+            color: #0A2463;
+            padding: 8px 15px;
+            margin: 0 2px;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+        .island-content a.btn:hover {
+            background-color: #0A2463;
+            color: white;
+        }
+
+        /* 加载动画样式 */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .loading-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .loading-spinner {
+            text-align: center;
+            color: white;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            margin: 0 auto 20px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- 灵动岛导航 -->
+    <div class="dynamic-island-container" id="islandContainer">
+        <button class="island-toggle" id="islandToggle">
+            <i class="fas fa-bars"></i>
+            <span class="toggle-text">菜单</span>
+        </button>
+        <div class="island-content">
+            <a href="{% url 'index' %}" class="btn me-2">
+                <i class="fas fa-home mr-2"></i>首页
+            </a>
+            <a href="{% url 'logout' %}" class="btn">
+                <i class="fas fa-sign-out-alt mr-2"></i>登出
+            </a>
+        </div>
+    </div>
+
+    <!-- 主要内容 -->
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="mb-0">教学工具列表</h2>
+                    </div>
+                    <div class="card-body">
+                        <!-- 添加消息显示区域 -->
+                        {% if messages %}
+                            {% for message in messages %}
+                                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                                    {{ message }}
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+
+                        <!-- 显示工具详情 -->
+                        {% if current_tool %}
+                            <div class="mb-4">
+                                <h3>{{ tool_name }}</h3>
+                                <a href="{% url 'teaching_tools' %}" class="btn btn-secondary mb-3">返回工具列表</a>
+                                <div class="border p-4 bg-white rounded">
+                                    {{ tool_content|safe }}
+                                </div>
+                            </div>
+                        {% else %}
+                            <!-- AI生成工具表单 -->
+                            <div class="card mb-4">
+                                <div class="card-header bg-primary text-white">
+                                    <h5 class="mb-0">AI生成教学工具</h5>
+                                </div>
+                                <div class="card-body">
+                                    <form method="post" action="{% url 'generate_teaching_tool' %}" id="generateForm">
+                                        {% csrf_token %}
+                                        <div class="mb-3">
+                                            <label for="toolName" class="form-label">工具名称</label>
+                                            <input type="text" class="form-control" id="toolName" name="tool_name" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="prompt" class="form-label">生成提示</label>
+                                            <textarea class="form-control" id="prompt" name="prompt" rows="3" required placeholder="请描述您需要的教学工具功能和样式..."></textarea>
+                                        </div>
+                                        <button type="submit" class="btn btn-primary" id="generateBtn">生成工具</button>
+                                    </form>
+                                </div>
+                            </div>
+                            
+                            <!-- 工具列表显示 -->
+                            <div class="row">
+                                {% for tool in tools %}
+                                    <div class="col-md-4 mb-4">
+                                        <div class="card h-100">
+                                            <div class="card-body">
+                                                <h5 class="card-title">{{ tool.name }}</h5>
+                                                <a href="{% url 'tool_detail' tool.filename %}" class="btn btn-primary">打开工具</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% empty %}
+                                    <div class="col-12 text-center">
+                                        <p>暂无可用教学工具，请在templates/jiaoju目录下添加HTML文件</p>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <h3 class="mb-4">教学工具</h3>
+                            <div class="row">
+                                {% for tool in teaching_tools %}
+                                    <div class="col-md-4 mb-4">
+                                        <div class="card h-100">
+                                            <div class="card-body">
+                                                <h5 class="card-title">{{ tool.name }}</h5>
+                                                <a href="{% url 'tool_detail' tool.filename %}" class="btn btn-primary">打开工具</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% empty %}
+                                    <div class="col-12 text-center">
+                                        <p>暂无可用教学工具，请在templates/jiaoju目录下添加HTML文件</p>
+                                    </div>
+                                {% endfor %}
+                            </div>
+
+                            <h3 class="mb-4 mt-6">实用工具</h3>
+                            <div class="row">
+                                {% for tool in utility_tools %}
+                                    <div class="col-md-4 mb-4">
+                                        <div class="card h-100 bg-light">
+                                            <div class="card-body">
+                                                <h5 class="card-title">{{ tool.name }}</h5>
+                                                <a href="{% url 'tool_detail' tool.filename %}" class="btn btn-secondary">打开工具</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% empty %}
+                                    <div class="col-12 text-center">
+                                        <p>暂无可用实用工具，请在templates/jiaoju目录下添加HTML文件</p>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- 手动输入代码表单 -->
+                {% if not current_tool %}
+                    <div class="card mb-4" style="margin-top: 2rem;">
+                        <div class="card-header bg-secondary text-white">
+                            <h5 class="mb-0">手动输入代码添加工具</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="post" action="{% url 'save_custom_tool' %}">
+                                {% csrf_token %}
+                                <div class="mb-3">
+                                    <label for="customToolName" class="form-label">工具名称</label>
+                                    <input type="text" class="form-control" id="customToolName" name="tool_name" required>
+                                    <small class="text-muted">请使用中文、英文、数字或下划线命名</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="htmlCode" class="form-label">HTML代码</label>
+                                    <textarea class="form-control" id="htmlCode" name="html_code" rows="10" required placeholder="请输入完整的HTML代码..."></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-secondary">保存工具</button>
+                            </form>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载动画元素 -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <h4>AI正在生成教学工具，请稍候...</h4>
+            <p>此过程可能需要30秒到2分钟如果长时间没有反应请刷新页面输出成功后将会在下面列表显示出来</p>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 加载动画控制
+        const generateForm = document.getElementById('generateForm');
+        const generateBtn = document.getElementById('generateBtn');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+    
+        generateForm.addEventListener('submit', function() {
+            // 显示加载动画
+            loadingOverlay.classList.add('active');
+            // 禁用提交按钮防止重复点击
+            generateBtn.disabled = true;
+            generateBtn.textContent = '生成中...';
+        });
+    
+        // 灵动岛切换功能
+        const islandContainer = document.getElementById('islandContainer');
+        const islandToggle = document.getElementById('islandToggle');
+        const toggleText = islandToggle.querySelector('.toggle-text');
+        
+        islandToggle.addEventListener('click', () => {
+            islandContainer.classList.toggle('island-expanded');
+            if (islandContainer.classList.contains('island-expanded')) {
+                toggleText.textContent = '收起';
+            } else {
+                toggleText.textContent = '菜单';
+            }
+        });
+    </script>
+</body>
+</html>

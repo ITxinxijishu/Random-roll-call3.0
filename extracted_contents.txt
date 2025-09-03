@@ -1,0 +1,1772 @@
+#01.py
+import os
+import re
+from html.parser import HTMLParser
+
+class HTMLTextExtractor(HTMLParser):
+    """HTML解析器，用于提取HTML文件中的文本内容"""
+    def __init__(self):
+        super().__init__()
+        self.reset()
+        self.strict = False
+        self.convert_charrefs = True
+        self.text = []
+        self.ignore_tags = {'script', 'style', 'head', 'meta', 'link', 'noscript'}
+        self.current_ignore_tag = None
+    
+    def handle_starttag(self, tag, attrs):
+        if tag in self.ignore_tags:
+            self.current_ignore_tag = tag
+    
+    def handle_endtag(self, tag):
+        if tag == self.current_ignore_tag:
+            self.current_ignore_tag = None
+        elif tag == 'p' or tag == 'br' or tag == 'div':
+            self.text.append('\n')
+    
+    def handle_data(self, data):
+        if not self.current_ignore_tag:
+            # 移除多余的空白字符
+            cleaned = re.sub(r'\s+', ' ', data.strip())
+            if cleaned:
+                self.text.append(cleaned)
+    
+    def get_text(self):
+        return '\n'.join(self.text)
+
+def extract_text_from_html(html_content):
+    """从HTML内容中提取纯文本"""
+    parser = HTMLTextExtractor()
+    parser.feed(html_content)
+    return parser.get_text()
+
+def process_directory():
+    # 获取当前程序所在目录
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    # 设置输出文件路径
+    output_file = os.path.join(base_dir, "extracted_contents.txt")
+    
+    # 支持的扩展名及处理函数
+    file_processors = {
+        '.py': lambda content: content,  # Python文件原样保存
+        '.html': extract_text_from_html,  # HTML文件提取文本
+        '.txt': lambda content: content,  # TXT文件原样保存
+        '.htm': extract_text_from_html   # 支持.htm扩展名
+    }
+    
+    # 收集所有支持的文件
+    valid_files = []
+    for root, dirs, files in os.walk(base_dir):
+        for file in files:
+            _, ext = os.path.splitext(file)
+            ext = ext.lower()
+            if ext in file_processors:
+                file_path = os.path.join(root, file)
+                # 计算相对于程序目录的相对路径
+                rel_path = os.path.relpath(file_path, base_dir)
+                valid_files.append((rel_path, ext))
+    
+    # 按路径排序文件
+    valid_files.sort(key=lambda x: x[0])
+    
+    # 写入输出文件
+    with open(output_file, "w", encoding="utf-8") as out_f:
+        for i, (file_path, ext) in enumerate(valid_files):
+            # 文件路径标记
+            out_f.write(f"#{file_path}\n")
+            
+            try:
+                full_path = os.path.join(base_dir, file_path)
+                # 读取文件内容
+                with open(full_path, "r", encoding="utf-8") as in_f:
+                    content = in_f.read()
+                
+                # 根据文件类型处理内容
+                processed_content = file_processors[ext](content)
+                out_f.write(processed_content)
+                
+                # 确保每个文件内容后有换行（最后一个文件除外）
+                if i < len(valid_files) - 1 and not processed_content.endswith("\n"):
+                    out_f.write("\n")
+                    
+            except Exception as e:
+                out_f.write(f"# 处理文件时出错: {str(e)}\n")
+                
+            # 文件间添加分隔空行
+            if i < len(valid_files) - 1:
+                out_f.write("\n\n")
+
+if __name__ == "__main__":
+    process_directory()
+    print("所有文件内容已提取并保存到 extracted_contents.txt")
+
+
+#1.txt
+谢予溪
+陈菲
+池瑞希
+崔紫涵
+段嘉琦
+公嘉言
+龚一铭
+贺一娃
+胡景轶
+解慕晗
+瞿子涵
+李芊佑
+李时龍
+李宇萱
+李雨辰
+李悦霖
+刘知礼
+吕宸皓
+罗雨晨
+申砚舟
+孙昊
+孙艺高
+王若晴
+王烁阳
+王怡然
+熊翼辰
+杨乐涵
+杨桐睿
+杨澤宇
+俞博怀
+袁叶涵
+张轩语
+张梓岐
+郑锦熙
+钟淳俊
+周辰灏
+朱柏汉
+
+
+#2.txt
+
+
+
+#app\__init__.py
+# 空文件，用于标识app为Python
+
+
+#app\admin.py
+from django.contrib import admin
+
+# Register your models here.
+
+
+#app\apps.py
+from django.apps import AppConfig
+
+
+class AppConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'app'
+
+
+#app\migrations\__init__.py
+
+
+
+#app\models.py
+from django.db import models
+
+# Create your models here.
+
+
+#app\tests.py
+from django.test import TestCase
+
+# Create your tests here.
+
+
+#app\urls.py
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('download/client', views.download_client, name='download_client'),
+]
+
+
+#app\views.py
+from django.shortcuts import render
+from django.http import FileResponse, HttpResponse
+from django.conf import settings
+import os
+
+def download_client(request):
+    # 客户端文件路径（假设客户端文件放在static/downloads目录下）
+    client_path = os.path.join(settings.STATIC_ROOT, 'downloads', 'client.exe')
+    
+    # 检查文件是否存在
+    if not os.path.exists(client_path):
+        return HttpResponse("客户端文件不存在", status=404)
+    
+    # 返回文件下载响应
+    response = FileResponse(open(client_path, 'rb'))
+    response['Content-Type'] = 'application/octet-stream'
+    response['Content-Disposition'] = f'attachment; filename="{os.path.basename(client_path)}"'
+    return response
+from django.shortcuts import render
+
+# Create your views here.
+
+
+#banji.txt
+1
+2
+
+
+#call\__init__.py
+
+
+
+#call\admin.py
+from django.contrib import admin
+
+# Register your models here.
+
+
+#call\apps.py
+from django.apps import AppConfig
+
+
+class CallConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'call'
+
+
+#call\file_utils.py
+import os
+from django.conf import settings
+
+def get_banji_path():
+    return os.path.join(settings.BASE_DIR, 'banji.txt')
+
+def get_class_path(class_id):
+    return os.path.join(settings.BASE_DIR, f'{class_id}.txt')
+
+def read_all_banji():
+    """读取所有班级编号"""
+    try:
+        with open(get_banji_path(), 'r', encoding='utf-8') as f:
+            return [line.strip() for line in f if line.strip()]
+    except FileNotFoundError:
+        return []
+
+def save_all_banji(banji_list):
+    """保存班级列表"""
+    with open(get_banji_path(), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(banji_list))
+
+def read_class_students(class_id):
+    """读取指定班级的学生"""
+    try:
+        with open(get_class_path(class_id), 'r', encoding='utf-8') as f:
+            return [line.strip() for line in f if line.strip()]
+    except FileNotFoundError:
+        return []
+
+def save_class_students(class_id, students):
+    """保存班级学生名单"""
+    with open(get_class_path(class_id), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(students))
+
+def class_exists(class_id):
+    """检查班级是否存在"""
+    return os.path.exists(get_class_path(class_id))
+
+def user_exists(file_path, username):
+    """检查用户名是否已存在"""
+    if not os.path.exists(file_path):
+        return False
+    with open(file_path, 'r', encoding='utf-8') as f:
+        for line in f:
+            parts = line.strip().split('|')
+            if len(parts) > 0 and parts[0] == username:
+                return True
+    return False
+
+
+#call\migrations\0001_initial.py
+# Generated by Django 4.2.20 on 2025-05-09 14:46
+
+from django.db import migrations, models
+import django.utils.timezone
+
+
+class Migration(migrations.Migration):
+
+    initial = True
+
+    dependencies = [
+    ]
+
+    operations = [
+        migrations.CreateModel(
+            name='Attendance',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('student_name', models.CharField(max_length=100, verbose_name='学生姓名')),
+                ('class_name', models.CharField(max_length=100, verbose_name='班级名称')),
+                ('timestamp', models.DateTimeField(default=django.utils.timezone.now, verbose_name='点名时间')),
+            ],
+            options={
+                'indexes': [models.Index(fields=['student_name'], name='call_attend_student_f11a2c_idx'), models.Index(fields=['class_name', 'student_name'], name='call_attend_class_n_c3414a_idx')],
+            },
+        ),
+    ]
+
+
+#call\migrations\0002_class_student.py
+# Generated by Django 4.2.20 on 2025-05-10 02:11
+
+from django.db import migrations, models
+import django.db.models.deletion
+
+
+class Migration(migrations.Migration):
+
+    dependencies = [
+        ('call', '0001_initial'),
+    ]
+
+    operations = [
+        migrations.CreateModel(
+            name='Class',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('name', models.CharField(max_length=100, unique=True, verbose_name='班级名称')),
+            ],
+        ),
+        migrations.CreateModel(
+            name='Student',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('name', models.CharField(max_length=100, verbose_name='学生姓名')),
+                ('class_name', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='call.class', verbose_name='所属班级')),
+            ],
+        ),
+    ]
+
+
+#call\migrations\0003_question_callrecord.py
+# Generated by Django 4.2.20 on 2025-05-18 12:51
+
+from django.db import migrations, models
+import django.db.models.deletion
+
+
+class Migration(migrations.Migration):
+
+    dependencies = [
+        ('call', '0002_class_student'),
+    ]
+
+    operations = [
+        migrations.CreateModel(
+            name='Question',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('question_text', models.TextField(verbose_name='题目内容')),
+                ('answer', models.TextField(blank=True, null=True, verbose_name='答案')),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+            ],
+        ),
+        migrations.CreateModel(
+            name='CallRecord',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('classroom', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='call.class', verbose_name='班级')),
+                ('question', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='call.question', verbose_name='题目')),
+                ('student', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='call.student', verbose_name='学生')),
+            ],
+        ),
+    ]
+
+
+#call\migrations\0004_delete_callrecord_delete_question.py
+# Generated by Django 4.2.23 on 2025-07-02 01:53
+
+from django.db import migrations
+
+
+class Migration(migrations.Migration):
+
+    dependencies = [
+        ('call', '0003_question_callrecord'),
+    ]
+
+    operations = [
+        migrations.DeleteModel(
+            name='CallRecord',
+        ),
+        migrations.DeleteModel(
+            name='Question',
+        ),
+    ]
+
+
+#call\migrations\__init__.py
+
+
+
+#call\models.py
+from django.db import models
+from django.utils import timezone
+
+class Attendance(models.Model):
+    student_name = models.CharField(max_length=100, verbose_name="学生姓名")
+    class_name = models.CharField(max_length=100, verbose_name="班级名称")
+    timestamp = models.DateTimeField(default=timezone.now, verbose_name="点名时间")
+
+    def __str__(self):
+        return f"{self.class_name} - {self.student_name} ({self.timestamp})"
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["student_name"]),
+            models.Index(fields=["class_name", "student_name"]),
+        ]
+
+
+class Class(models.Model):
+    name = models.CharField(max_length=100, unique=True, verbose_name="班级名称")
+    
+    def __str__(self):
+        return self.name
+
+class Student(models.Model):
+    name = models.CharField(max_length=100, verbose_name="学生姓名")
+    class_name = models.ForeignKey(Class, on_delete=models.CASCADE, verbose_name="所属班级")
+    
+    def __str__(self):
+        return f"{self.name} ({self.class_name})"
+
+
+#call\templatetags\division_filter.py
+from django import template
+
+register = template.Library()
+
+@register.filter
+def div(value, arg):
+    try:
+        return float(value) / float(arg)
+    except (ValueError, ZeroDivisionError):
+        return 0
+
+
+#call\tests.py
+from django.test import TestCase
+
+# Create your tests here.
+
+
+#call\views.py
+import os
+import random
+import datetime
+from django.shortcuts import render
+from django.conf import settings
+from django.core.cache import cache
+from django.utils import timezone
+from .models import Attendance
+from django.db import models
+from django.shortcuts import render, redirect, get_object_or_404
+from .models import Student, Class
+from django.contrib import messages
+import hashlib
+from .file_utils import *
+from django.db.models import Count, Q, Max
+from django.db.models import Subquery, OuterRef
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt, csrf_protect
+
+def manage_banji(request):
+    if request.method == 'POST':
+        if 'add_banji' in request.POST:
+            new_id = request.POST.get('new_id')
+            if new_id:
+                banji_list = read_all_banji()
+                if new_id not in banji_list:
+                    banji_list.append(new_id)
+                    save_all_banji(banji_list)
+                    open(get_class_path(new_id), 'w').close()
+        elif 'delete_banji' in request.POST:
+            del_id = request.POST.get('delete_banji')
+            banji_list = read_all_banji()
+            if del_id in banji_list:
+                banji_list.remove(del_id)
+                save_all_banji(banji_list)
+                if class_exists(del_id):
+                    os.remove(get_class_path(del_id))
+        return redirect('manage_banji')
+    banji_list = sorted(read_all_banji(), key=lambda x: int(x))
+    return render(request, 'banji.html', {'banji_list': banji_list})
+
+def manage_students(request, class_id):
+    if not class_exists(class_id):
+        return redirect('manage_banji')
+    students = read_class_students(class_id)
+    if request.method == 'POST':
+        if 'add_students' in request.POST:
+            new_names = request.POST.get('new_names', '').strip()
+            if new_names:
+                name_list = [name.strip() for name in new_names.split('\n') if name.strip()]
+                for name in name_list:
+                    if name not in students:
+                        students.append(name)
+                save_class_students(class_id, students)
+        elif 'add_student' in request.POST:
+            new_name = request.POST.get('new_name')
+            if new_name and new_name not in students:
+                students.append(new_name)
+                save_class_students(class_id, students)
+        elif 'delete_student' in request.POST:
+            del_name = request.POST.get('delete_student')
+            if del_name in students:
+                students.remove(del_name)
+                save_class_students(class_id, students)
+        elif 'edit_student' in request.POST:
+            old_name = request.POST.get('old_name')
+            new_name = request.POST.get('new_name')
+            if old_name in students and new_name:
+                index = students.index(old_name)
+                students[index] = new_name
+                save_class_students(class_id, students)
+        return redirect('manage_students', class_id=class_id)
+    return render(request, 'students.html', {
+        'class_id': class_id,
+        'students': students
+    })
+
+def get_current_reset_time():
+    time_path = os.path.join(settings.BASE_DIR, 'time.txt')
+    try:
+        with open(time_path, 'r', encoding='utf-8') as f:
+            times = [line.strip() for line in f if line.strip()]
+    except FileNotFoundError:
+        return None
+    reset_times = []
+    for t in times:
+        try:
+            hour, minute = map(int, t.split(':'))
+            reset_times.append(datetime.time(hour, minute))
+        except ValueError:
+            continue
+    if not reset_times:
+        return None
+    reset_times.sort()
+    now = datetime.datetime.now().time()
+    current_reset_time = None
+    for rt in reset_times:
+        if rt <= now:
+            current_reset_time = rt
+        else:
+            break
+    if current_reset_time is None:
+        current_reset_time = reset_times[-1]
+    return current_reset_time
+
+def index(request):
+    banji_path = os.path.join(settings.BASE_DIR, 'banji.txt')
+    with open(banji_path, 'r', encoding='utf-8') as f:
+        classes = [line.strip() for line in f if line.strip()]
+    selected_student = None
+    selected_class = None
+    current_reset_time = get_current_reset_time()
+    last_selected_class = request.session.get('last_selected_class')
+    last_selected_student = request.session.get('last_selected_student')
+    if request.method == 'POST':
+        selected_class = request.POST.get('class_num')
+        if selected_class:
+            request.session['last_selected_class'] = selected_class
+            last_reset = cache.get(f'{selected_class}_last_reset')
+            need_initialize = last_reset != current_reset_time
+            try:
+                if need_initialize:
+                    file_path = os.path.join(settings.BASE_DIR, f'{selected_class}.txt')
+                    with open(file_path, 'r', encoding='utf-8') as f:
+                        students = [line.strip() for line in f if line.strip()]
+                    random.shuffle(students)
+                    cache.set(f'{selected_class}_remaining', students.copy(), None)
+                    cache.set(f'{selected_class}_called', [], None)
+                    cache.set(f'{selected_class}_last_reset', current_reset_time, None)
+                else:
+                    remaining = cache.get(f'{selected_class}_remaining')
+                    if not remaining:
+                        file_path = os.path.join(settings.BASE_DIR, f'{selected_class}.txt')
+                        with open(file_path, 'r', encoding='utf-8') as f:
+                            students = [line.strip() for line in f if line.strip()]
+                        random.shuffle(students)
+                        cache.set(f'{selected_class}_remaining', students.copy(), None)
+                        cache.set(f'{selected_class}_called', [], None)
+                remaining = cache.get(f'{selected_class}_remaining')
+                called = cache.get(f'{selected_class}_called')
+                if remaining:
+                    selected_student = remaining.pop(0)
+                    called.append(selected_student)
+                    cache.set(f'{selected_class}_remaining', remaining, None)
+                    cache.set(f'{selected_class}_called', called, None)
+                    Attendance.objects.create(
+                        student_name=selected_student,
+                        class_name=selected_class,
+                        timestamp=timezone.now()
+                    )
+                else:
+                    selected_student = "所有学生都已点名"
+                    Attendance.objects.create(
+                        student_name="点名完成",
+                        class_name=selected_class,
+                        timestamp=timezone.now()
+                    )
+                request.session['last_selected_student'] = selected_student
+            except FileNotFoundError:
+                selected_student = "班级文件不存在"
+                Attendance.objects.create(
+                    student_name="错误：班级文件不存在",
+                    class_name=selected_class,
+                    timestamp=timezone.now()
+                )
+    else:
+        selected_class = last_selected_class
+        selected_student = last_selected_student
+    recent_attendance = Attendance.objects.values('timestamp__date')\
+        .annotate(date_count=Count('id'))\
+        .order_by('-timestamp__date')[:7]
+    class_totals = Attendance.objects.values('class_name')\
+        .annotate(total=Count('id'))\
+        .order_by('-total')
+    return render(request, 'index.html', {
+        'classes': classes,
+        'selected_student': selected_student,
+        'selected_class': selected_class,
+        'current_reset_time': current_reset_time,
+        'recent_attendance': recent_attendance,
+        'class_totals': class_totals
+    })
+
+def attendance_statistics(request):
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    banji_path = os.path.join(BASE_DIR, 'banji.txt')
+    classes = []
+    if os.path.exists(banji_path):
+        with open(banji_path, 'r', encoding='utf-8') as f:
+            classes = [line.strip() for line in f if line.strip()]
+    stats = {}
+    class_stats = Attendance.objects.values('class_name').annotate(
+        total_attendances=Count('id'),
+        last_time=Max('timestamp')
+    ).order_by('-total_attendances')
+    date_stats = Attendance.objects.values('timestamp__date').annotate(
+        total_attendances=Count('id'),
+        last_time=Max('timestamp')
+    ).order_by('-timestamp__date')
+    student_stats = Attendance.objects.values('student_name').annotate(
+        total_attendances=Count('id'),
+        last_time=Max('timestamp')
+    ).order_by('-total_attendances')
+    class_total = Attendance.objects.filter(
+    class_name=OuterRef('class_name')
+    ).values('class_name').annotate(
+    total=Count('id')
+    ).values('total')
+    student_stats = Attendance.objects.values('class_name', 'student_name').annotate(
+    total_attendances=Count('id'),
+    class_total=Subquery(class_total[:1]),
+    last_time=Max('timestamp')
+    ).order_by('class_name', 'student_name')
+    class_student_stats = Attendance.objects.values(
+        'class_name', 'student_name'
+    ).annotate(
+        total_attendances=Count('id'),
+        last_time=Max('timestamp')
+    ).order_by('-total_attendances')
+    date_student_stats = Attendance.objects.values(
+        'timestamp__date', 'student_name'
+    ).annotate(
+        total_attendances=Count('id'),
+        last_time=Max('timestamp')
+    ).order_by('-total_attendances')
+    class_date_stats = Attendance.objects.values(
+        'class_name', 'timestamp__date'
+    ).annotate(
+        total_attendances=Count('id'),
+        last_time=Max('timestamp')
+    ).order_by('-total_attendances')
+    total_attendances = Attendance.objects.count()
+    context = {
+        'classes': classes,
+        'class_stats': class_stats,
+        'date_stats': date_stats,
+        'student_stats': student_stats,
+        'class_student_stats': class_student_stats,
+        'date_student_stats': date_student_stats,
+        'class_date_stats': class_date_stats,
+        'stat': {
+            'total_attendances': total_attendances or 1
+        }
+    }
+    return render(request, 'attendance/statistics.html', context)
+
+def login_view(request):
+    if request.method == 'POST':
+        user_type = request.POST.get('user_type')
+        school = request.POST.get('school')
+        class_id = request.POST.get('class_id')
+        subjects = request.POST.getlist('subjects')
+        username = request.POST.get('username')
+        password = request.POST.get('password')
+        if user_type == 'student':
+            school_dir = os.path.join(settings.BASE_DIR, 'xinxi', school)
+            if not os.path.exists(school_dir):
+                messages.error(request, '学校不存在')
+                return redirect('login')
+            class_file = os.path.join(school_dir, f'{class_id}.txt')
+            if not os.path.exists(class_file):
+                messages.error(request, '班级不存在')
+                return redirect('login')
+            with open(class_file, 'r', encoding='utf-8') as f:
+                students = [line.strip() for line in f if line.strip()]
+                if username not in students:
+                    messages.error(request, '学生姓名不存在')
+                    return redirect('login')
+            student_info = None
+            with open(class_file, 'r', encoding='utf-8') as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    if '|' in line:
+                        name, pwd = line.split('|', 1)
+                        if name == username:
+                            student_info = {'name': name, 'password': pwd}
+                            break
+                    elif line == username:
+                        student_info = {'name': username, 'password': '123456', 'first_login': True}
+                        break
+            if not student_info:
+                messages.error(request, '学生姓名不存在')
+                return redirect('login')
+            if student_info.get('first_login', False):
+                if password != '123456':
+                    messages.error(request, '密码错误')
+                    return redirect('login')
+            else:
+                if hashlib.md5(password.encode()).hexdigest() != student_info['password']:
+                    messages.error(request, '密码错误')
+                    return redirect('login')
+            request.session['user'] = {'type': 'student', 'name': username, 'school': school, 'class': class_id, 'first_login': True}
+            return redirect('change_password')
+        elif user_type == 'class_teacher':
+            return authenticate_user(request, 'class_teachers.txt', username, password, school, class_id)
+        elif user_type == 'teacher':
+            return authenticate_user(request, 'teachers.txt', username, password, school, class_id)
+        elif user_type == 'education_administrator':
+            return authenticate_user(request, 'education_administrators.txt', username, password, school)
+    school_dir = os.path.join(settings.BASE_DIR, 'xinxi')
+    schools = []
+    if os.path.exists(school_dir) and os.path.isdir(school_dir):
+        schools = [d for d in os.listdir(school_dir) if os.path.isdir(os.path.join(school_dir, d))]
+        schools.sort()
+    return render(request, 'login.html', {'schools': schools})
+
+@csrf_exempt
+def get_classes(request):
+    school = request.GET.get('school')
+    if not school:
+        return JsonResponse({'classes': []})
+    school_path = os.path.join(settings.BASE_DIR, 'xinxi', school)
+    classes = []
+    if os.path.exists(school_path) and os.path.isdir(school_path):
+        for file in os.listdir(school_path):
+            if file.endswith('.txt'):
+                class_id = os.path.splitext(file)[0]
+                classes.append(class_id)
+        classes.sort()
+    return JsonResponse({'classes': classes})
+
+@csrf_protect
+def change_password_view(request):
+    if request.method == 'POST':
+        new_password = request.POST.get('new_password')
+        confirm_password = request.POST.get('confirm_password')
+        user = request.session.get('user')
+        if not user:
+            return redirect('login')
+        if new_password != confirm_password:
+            return render(request, 'change_password.html', {'error': '两次密码不一致'})
+        if user['type'] == 'student':
+            school = user['school']
+            class_id = user['class']
+            student_name = user['name']
+            file_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                   'xinxi', school, f'{class_id}.txt')
+            try:
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    lines = f.readlines()
+                with open(file_path, 'w', encoding='utf-8') as f:
+                    for line in lines:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        parts = line.split('|')
+                        if len(parts) >= 1 and parts[0] == student_name:
+                            if len(parts) == 1:
+                                f.write(f'{student_name}|{hashlib.md5(new_password.encode()).hexdigest()}\n')
+                            else:
+                                f.write(f'{student_name}|{hashlib.md5(new_password.encode()).hexdigest()}\n')
+                        else:
+                            f.write(line + '\n')
+                user['first_login'] = False
+                request.session['user'] = user
+                return redirect('index')
+            except Exception as e:
+                return render(request, 'change_password.html', {'error': f'密码更新失败: {str(e)}'})
+        else:
+            user_type = user['type']
+            username = user['name']
+            school = user['school']
+            file_map = {
+                'class_teacher': 'class_teachers.txt',
+                'teacher': 'teachers.txt',
+                'education_administrator': 'education_administrators.txt'
+            }
+            file_path = os.path.join(settings.BASE_DIR, 'xinxi', file_map[user_type])
+            try:
+                with open(file_path, 'r', encoding='utf-8') as f:
+                    lines = f.readlines()
+                with open(file_path, 'w', encoding='utf-8') as f:
+                    for line in lines:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        parts = line.split('|')
+                        if parts[0] == username and parts[2] == school:
+                            parts[1] = hashlib.md5(new_password.encode()).hexdigest()
+                            f.write('|'.join(parts) + '\n')
+                        else:
+                            f.write(line + '\n')
+                user['first_login'] = False
+                request.session['user'] = user
+                return redirect('index')
+            except Exception as e:
+                return render(request, 'change_password.html', {'error': f'密码更新失败: {str(e)}'})
+    else:
+        return render(request, 'change_password.html')
+
+def register(request):
+    subjects = ['语文', '数学', '英语', '物理', '化学', '生物', '历史', '地理', '政治', '音乐', '体育', '美术', '信息技术']
+    if request.method == 'POST':
+        user_type = request.POST.get('user_type')
+        username = request.POST.get('username')
+        password = request.POST.get('password')
+        school = request.POST.get('school')
+        class_id = request.POST.get('class_id')
+        subjects = request.POST.getlist('subjects')
+        hashed_pw = hashlib.md5(password.encode()).hexdigest()
+        file_map = {
+            'class_teacher': 'class_teachers.txt',
+            'teacher': 'teachers.txt',
+            'education_admin': 'education_administrators.txt'
+        }
+        if user_type not in file_map:
+            messages.error(request, '不支持的用户类型')
+            return redirect('register')
+        file_path = os.path.join(settings.BASE_DIR, 'xinxi', file_map[user_type])
+        if user_exists(file_path, username):
+            messages.error(request, '用户名已存在')
+            return render(request, 'register.html', {'user_type': user_type, 'subjects': subjects})
+        with open(file_path, 'a', encoding='utf-8') as f:
+            if user_type == 'class_teacher':
+                f.write(f'{username}|{hashed_pw}|{school}|{class_id}|{",".join(subjects)}\n')
+            elif user_type == 'teacher':
+                f.write(f'{username}|{hashed_pw}|{school}|{",".join(subjects)}\n')
+            else:
+                f.write(f'{username}|{hashed_pw}|{school}\n')
+        messages.success(request, '注册成功，请登录')
+        return redirect('login')
+    school_dir = os.path.join(settings.BASE_DIR, 'xinxi')
+    schools = []
+    if os.path.exists(school_dir) and os.path.isdir(school_dir):
+        schools = [d for d in os.listdir(school_dir) if os.path.isdir(os.path.join(school_dir, d))]
+        schools.sort()
+    return render(request, 'register.html', {'subjects': subjects, 'schools': schools})
+
+def authenticate_user(request, filename, username, password, school, class_id=None):
+    file_path = os.path.join(settings.BASE_DIR, 'xinxi', filename)
+    if not os.path.exists(file_path):
+        messages.error(request, '用户数据文件不存在')
+        return redirect('login')
+    with open(file_path, 'r', encoding='utf-8') as f:
+        for line in f:
+            parts = line.strip().split('|')
+            if len(parts) < 3:
+                continue
+            password_matched = (parts[1] == password) or (parts[1] == hashlib.md5(password.encode()).hexdigest())
+            if parts[0] == username and password_matched and parts[2] == school:
+                if class_id and len(parts) > 3 and parts[3] != class_id:
+                    continue
+                user_type = 'class_teacher' if 'class_teachers' in filename else 'education_administrator'
+                request.session['user'] = {
+                    'type': user_type,
+                    'username': username,
+                    'school': school,
+                    'class': class_id,
+                    'first_login': False
+                }
+                return redirect('index')
+    messages.error(request, '用户名或密码错误')
+    return redirect('login')
+
+
+#import_data.py
+import os
+import django
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "roll_call.settings")  # 替换为你的项目名
+django.setup()
+
+from call.models import Banji, Student  # 替换为你的应用名
+
+def import_banji_and_students():
+    # 读取 banji.txt 文件
+    banji_file_path = os.path.join(os.getcwd(), "banji.txt")
+    with open(banji_file_path, "r", encoding="utf-8") as f:
+        banji_ids = [line.strip() for line in f if line.strip()]
+
+    # 遍历每个班级编号
+    for class_id in banji_ids:
+        student_file_path = os.path.join(os.getcwd(), f"{class_id}.txt")
+        if not os.path.exists(student_file_path):
+            print(f"文件 {student_file_path} 不存在，跳过班级 {class_id}")
+            continue
+
+        # 创建班级
+        banji, created = Banji.objects.get_or_create(
+            class_id=class_id,
+            defaults={"class_name": f"班级 {class_id}"}
+        )
+        if created:
+            print(f"创建班级 {class_id}")
+        else:
+            print(f"班级 {class_id} 已存在")
+
+        # 读取学生名单
+        with open(student_file_path, "r", encoding="utf-8") as f:
+            students = [line.strip() for line in f if line.strip()]
+
+        # 批量创建学生
+        student_objects = [
+            Student(name=name, class_id=banji) for name in students
+        ]
+        Student.objects.bulk_create(student_objects)
+        print(f"班级 {class_id} 的 {len(students)} 名学生已导入")
+
+if __name__ == "__main__":
+    import_banji_and_students()
+
+
+#manage.py
+#!/usr/bin/env python
+"""Django's command-line utility for administrative tasks."""
+import os
+import sys
+
+
+def main():
+    """Run administrative tasks."""
+    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'roll_call.settings')
+    try:
+        from django.core.management import execute_from_command_line
+    except ImportError as exc:
+        raise ImportError(
+            "Couldn't import Django. Are you sure it's installed and "
+            "available on your PYTHONPATH environment variable? Did you "
+            "forget to activate a virtual environment?"
+        ) from exc
+    execute_from_command_line(sys.argv)
+
+
+if __name__ == '__main__':
+    main()
+
+
+#roll_call\__init__.py
+
+
+
+#roll_call\asgi.py
+"""
+ASGI config for roll_call project.
+
+It exposes the ASGI callable as a module-level variable named ``application``.
+
+For more information on this file, see
+https://docs.djangoproject.com/en/4.2/howto/deployment/asgi/
+"""
+
+import os
+
+from django.core.asgi import get_asgi_application
+
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'roll_call.settings')
+
+application = get_asgi_application()
+
+
+#roll_call\settings.py
+"""
+Django settings for roll_call project.
+
+Generated by 'django-admin startproject' using Django 4.2.19.
+
+For more information on this file, see
+https://docs.djangoproject.com/en/4.2/topics/settings/
+
+For the full list of settings and their values, see
+https://docs.djangoproject.com/en/4.2/ref/settings/
+"""
+
+import os
+from pathlib import Path
+
+# Build paths inside the project like this: BASE_DIR / 'subdir'.
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+# Quick-start development settings - unsuitable for production
+# See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
+
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = 'django-insecure-tksc%0a40e2yb$@hev4-@!f1($vlu=1hv9*5f_y2i)m#kcp5b9'
+
+# SECURITY WARNING: don't run with debug turned on in production!
+DEBUG = True
+
+ALLOWED_HOSTS = [
+    '*'
+]
+
+
+# Application definition
+
+INSTALLED_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'call',
+    'app',  # 添加新的app应用
+]
+
+LOGGING = {
+   'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'file': {
+            'level': 'DEBUG',
+            'class': 'logging.FileHandler',
+            'filename': 'django.log',
+            'formatter':'verbose'
+        },
+    },
+    'formatters': {
+       'verbose': {
+            'format': '{asctime} {levelname} {module} {message}',
+           'style': '{',
+            'datefmt': '%Y-%m-%d %H:%M:%S'
+        },
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['file'],
+            'level': 'DEBUG',
+            'propagate': True,
+        },
+    },
+}
+
+MIDDLEWARE = [
+    'django.middleware.security.SecurityMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.common.CommonMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+]
+
+ROOT_URLCONF = 'roll_call.urls'
+
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [os.path.join(BASE_DIR, 'templates')],
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.debug',
+                'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',
+                'django.contrib.messages.context_processors.messages',
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = 'roll_call.wsgi.application'
+
+
+# Database
+# https://docs.djangoproject.com/en/4.2/ref/settings/#databases
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+}
+
+
+# Password validation
+# https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
+
+AUTH_PASSWORD_VALIDATORS = [
+    {
+        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+    },
+]
+
+
+# Internationalization
+# https://docs.djangoproject.com/en/4.2/topics/i18n/
+
+LANGUAGE_CODE = 'en-us'
+
+TIME_ZONE = 'Asia/Shanghai'
+
+USE_I18N = True
+
+USE_TZ = True
+
+
+# Static files (CSS, JavaScript, Images)
+# https://docs.djangoproject.com/en/4.2/howto/static-files/
+
+# 添加静态文件配置（如果不存在）
+STATIC_URL = '/static/'
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+STATICFILES_DIRS = [
+    os.path.join(BASE_DIR, 'static')
+]
+
+# Default primary key field type
+# https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
+
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+#roll_call\urls.py
+from django.contrib import admin
+from django.urls import path
+from call import views
+from django.urls import path, include
+from call.views import manage_banji, manage_students, login_view, get_classes, change_password_view, register  # 修正函数名
+
+urlpatterns = [
+    path('banji/', manage_banji, name='manage_banji'),
+    path('students/<str:class_id>/', manage_students, name='manage_students'),
+    path("admin/", admin.site.urls),
+    path("", views.index, name="index"),
+    path("jilu/", views.attendance_statistics, name="attendance_statistics"),  # 新增
+    path('login/', login_view, name='login'),
+    path('register/', register, name='register'),  # 修正函数名
+    path('change_password/', change_password_view, name='change_password'),
+    path('get_classes/', get_classes, name='get_classes'),
+    path('', include('app.urls')),  # 添加app应用的URL路由
+]
+
+
+#roll_call\wsgi.py
+"""
+WSGI config for roll_call project.
+
+It exposes the WSGI callable as a module-level variable named ``application``.
+
+For more information on this file, see
+https://docs.djangoproject.com/en/4.2/howto/deployment/wsgi/
+"""
+
+import os
+
+from django.core.wsgi import get_wsgi_application
+
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'roll_call.settings')
+
+application = get_wsgi_application()
+
+
+#staticfiles\admin\img\README.txt
+All icons are taken from Font Awesome (http://fontawesome.io/) project.
+The Font Awesome font is licensed under the SIL OFL 1.1:
+- https://scripts.sil.org/OFL
+
+SVG icons source: https://github.com/encharm/Font-Awesome-SVG-PNG
+Font-Awesome-SVG-PNG is licensed under the MIT license (see file license
+in current folder).
+
+
+#staticfiles\admin\js\vendor\jquery\LICENSE.txt
+Copyright OpenJS Foundation and other contributors, https://openjsf.org/
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+#staticfiles\admin\js\vendor\xregexp\LICENSE.txt
+The MIT License
+
+Copyright (c) 2007-2017 Steven Levithan <http://xregexp.com/>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+#templates\attendance\statistics.html
+返回班级管理
+
+
+学生点名统计
+按班级、日期和学生查看点名统计
+
+
+按班级统计
+
+
+按日期统计
+
+
+按学生统计
+
+
+
+
+班级
+总点名次数
+最近点名时间
+{% for entry in class_stats %}
+{{ entry.class_name }}
+{{ entry.total_attendances }}
+{% if entry.last_time %} {{ entry.last_time }} {% else %} 无记录 {% endif %}
+{% empty %}
+暂无数据
+{% endfor %}
+
+
+
+
+日期
+总点名次数
+最近点名时间
+{% for entry in date_stats %}
+{{ entry.timestamp__date }}
+{{ entry.total_attendances }}
+{% if entry.last_time %} {{ entry.last_time }} {% else %} 无记录 {% endif %}
+{% empty %}
+暂无数据
+{% endfor %}
+
+
+
+
+班级筛选：
+所有班级
+{% for class in class_groups %}
+{{ class.grouper }}班
+{% endfor %}
+
+
+{% load division_filter %}
+班级
+学生姓名
+点名次数
+点名率
+{% for entry in student_stats %}
+{{ entry.class_name }}
+{{ entry.student_name }}
+{{ entry.total_attendances }}
+{{ entry.total_attendances|div:entry.class_total|floatformat:2 }}%
+{% empty %}
+暂无数据
+{% endfor %}
+
+
+
+
+
+
+
+#templates\banji.html
+班级管理
+点名统计
+
+
+
+
+班级管理系统
+班级管理
+点名统计
+
+
+
+
+返回随机点名页面
+
+
+添加新班级
+{% csrf_token %}
+添加
+
+
+
+
+
+
+
+
+班级列表
+{% if banji_list %}
+{% for banji in banji_list %}
+{{ banji }}班
+班级编号: {{ banji }}
+
+
+管理学生
+{% csrf_token %}
+删除
+
+
+
+
+最后更新: {{ banji.last_update|date:"Y年m月d日 H:i" }}
+
+
+
+
+
+
+{% endfor %}
+
+
+{% else %}
+暂无班级数据
+请添加新班级以开始管理
+
+
+
+
+{% endif %}
+
+
+
+
+
+
+
+
+
+#templates\base.html
+
+
+
+#templates\change_password.html
+{% extends "base.html" %} {% block title %}修改密码{% endblock %} {% block content %}
+修改密码
+{% csrf_token %}
+原密码
+
+
+新密码
+
+
+确认新密码
+
+
+保存修改
+
+
+{% endblock %}
+{% csrf_token %}
+
+
+#templates\index.html
+班级管理
+
+
+随机点名系统
+
+
+班级选择
+{% csrf_token %}
+请选择班级
+{% for class in classes %}
+{{ class }}班
+{% endfor %}
+
+
+开始随机点名
+{% if selected_student %}
+抽中学生：
+{{ selected_student }}
+
+
+
+
+{% endif %}
+
+
+
+
+
+
+
+
+
+
+菜单
+班级管理
+下载客户端
+登录/注册
+
+
+
+
+
+#templates\login.html
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#templates\manage_classes.html
+班级管理
+{% csrf_token %}
+添加班级
+
+
+班级名称
+操作
+{% for class in classes %}
+{{ class.name }}
+{% csrf_token %}
+删除
+{% endfor %}
+
+
+
+
+
+#templates\manage_students.html
+学生管理
+{% csrf_token %}
+
+
+选择班级
+{% for class in classes %}
+{{ class.name }}
+{% endfor %}
+
+
+添加学生
+
+
+
+
+学生姓名
+所属班级
+操作
+{% for student in students %}
+{% csrf_token %}
+{% for class in classes %}
+{{ class.name }}
+{% endfor %}
+保存
+{% csrf_token %}
+删除
+
+
+{% endfor %}
+
+
+
+#templates\questions\form.html
+{% if object %}编辑题目{% else %}添加题目{% endif %}
+{% csrf_token %} {{ form.as_p }}
+保存
+
+
+#templates\questions\list.html
+题目列表
+添加题目
+{% for question in object_list %}
+{{ question.question_text }}
+({{ question.answer|truncatewords:10 }})
+编辑
+|
+删除
+
+
+{% endfor %}
+
+
+#templates\questions\新建 文本文档.txt
+<h1>确认删除</h1>
+<p>确定要删除题目 "{{ object.question_text }}" 吗？</p>
+<form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">删除</button>
+    <a href="{% url 'question_list' %}" class="btn btn-secondary">取消</a>
+</form>
+
+
+#templates\register.html
+用户注册
+{% if error %}
+{{ error }}
+
+
+{% endif %}
+用户类型:
+班主任
+教师
+教育管理员
+
+
+学校:
+{% for school in schools %}
+{{ school }}
+{% endfor %}
+
+
+班级:
+
+
+教学科目 (可多选):
+{% for subject in subjects %}
+{{ subject }}
+{% endfor %}
+
+
+
+
+用户名:
+
+
+密码:
+
+
+注册
+
+
+
+#templates\students.html
+{{ class_id }}班学生管理
+返回班级列表
+
+
+
+
+添加学生
+
+
+{% csrf_token %}
+学生姓名（每行一个）
+请输入学生姓名，每行一个学生
+
+
+
+
+批量添加
+
+
+
+
+学生列表
+{{ students|length }}
+
+
+{% if students %} {% for student in students %}
+{% csrf_token %}
+保存
+{% csrf_token %}
+删除
+
+
+
+
+{% endfor %} {% else %}
+暂无学生，请添加学生
+
+
+{% endif %}
+
+
+
+
+
+
+
+#time.txt
+8:00
+8:40
+8:55
+9:35
+10:10
+10:50
+11:05
+11:45
+13:00
+13:45
+13:55
+14:35
+14:50
+15:30
+15:45
+16:25
+00:00
+
+
+#wenti.txt
+011
+15
+16
+
+
+#xinxi\class_teachers.txt
+
+
+
+#xinxi\education_administrators.txt
+
+
+
+#xinxi\students.txt
+
+
+
+#xinxi\teachers.txt
+
+
+
+#xinxi\北京朝阳外国语学校（来广营校区八年级）\1.txt
+谢予溪
+陈菲
+池瑞希
+崔紫涵
+段嘉琦
+公嘉言
+龚一铭
+贺一娃
+胡景轶
+解慕晗
+瞿子涵
+李芊佑
+李时龍
+李宇萱
+李雨辰
+李悦霖
+刘知礼
+吕宸皓
+罗雨晨
+申砚舟
+孙昊
+孙艺高
+王若晴
+王烁阳
+王怡然
+熊翼辰
+杨乐涵
+杨桐睿
+杨澤宇
+俞博怀
+袁叶涵
+张轩语
+张梓岐
+
+
+#xinxi\北京朝阳外国语学校（来广营校区八年级）\2.txt
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10

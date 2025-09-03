@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1>{{ class_obj.name }} 课程表管理</h1>
+    
+    <div class="card mt-4">
+        <div class="card-body">
+            <h5 class="card-title">添加课程安排</h5>
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label for="course" class="form-label">课程</label>
+                    <select class="form-select" id="course" name="course" required>
+                        {% for course in courses %}
+                            <option value="{{ course.id }}">{{ course.name }} ({{ course.teacher }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="day_of_week" class="form-label">星期几</label>
+                    <select class="form-select" id="day_of_week" name="day_of_week" required>
+                        <option value="1">周一</option>
+                        <option value="2">周二</option>
+                        <option value="3">周三</option>
+                        <option value="4">周四</option>
+                        <option value="5">周五</option>
+                        <option value="6">周六</option>
+                        <option value="7">周日</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="start_section" class="form-label">开始节次</label>
+                    <input type="number" class="form-control" id="start_section" name="start_section" min="1" max="12" required>
+                </div>
+                <div class="mb-3">
+                    <label for="end_section" class="form-label">结束节次</label>
+                    <input type="number" class="form-control" id="end_section" name="end_section" min="1" max="12" required>
+                </div>
+                <div class="mb-3">
+                    <label for="start_date" class="form-label">开始日期</label>
+                    <input type="date" class="form-control" id="start_date" name="start_date" required>
+                </div>
+                <div class="mb-3">
+                    <label for="end_date" class="form-label">结束日期</label>
+                    <input type="date" class="form-control" id="end_date" name="end_date" required>
+                </div>
+                <button type="submit" class="btn btn-primary">添加</button>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card mt-4">
+        <div class="card-body">
+            <h5 class="card-title">当前课程表</h5>
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>课程</th>
+                        <th>教师</th>
+                        <th>教室</th>
+                        <th>星期几</th>
+                        <th>节次</th>
+                        <th>开始日期</th>
+                        <th>结束日期</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for schedule in schedules %}
+                        <tr>
+                            <td>{{ schedule.course.name }}</td>
+                            <td>{{ schedule.course.teacher }}</td>
+                            <td>{{ schedule.course.classroom }}</td>
+                            <td>{{ schedule.get_day_of_week_display() }}</td>
+                            <td>{{ schedule.start_section }}-{{ schedule.end_section }}</td>
+                            <td>{{ schedule.start_date }}</td>
+                            <td>{{ schedule.end_date }}</td>
+                            <td>
+                                <a href="#" class="btn btn-sm btn-danger">删除</a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="8">暂无课程安排</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

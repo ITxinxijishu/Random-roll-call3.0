@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}注册 - 随机点名系统{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="text-center">用户注册</h2>
+            </div>
+            <div class="card-body">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+                <form method="post" id="registerForm">
+                    {% csrf_token %}
+                    <div class="form-group mb-3">
+                        <label for="username">用户名:</label>
+                        <input type="text" class="form-control" id="username" name="username" required>
+                    </div>
+                    
+                    <div class="form-group mb-3">
+                        <label for="password">密码:</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                    
+                    <div class="form-group mb-3">
+                        <label for="confirm_password">确认密码:</label>
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label>用户类型:</label>
+                        <select name="user_type" id="userType" class="form-control" required>
+                            <option value="class_teacher">班主任</option>
+                            <option value="teacher">教师</option>
+                            <option value="education_admin">教育管理员</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group mb-3" id="schoolGroup">
+                        <label for="school">学校:</label>
+                        <select name="school" id="school" class="form-control" required>
+                            <option value="">请选择学校</option>
+                            {% for school in schools %}
+                                <option value="{{ school }}">{{ school }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group mb-3" id="classGroup" style="display: none;">
+                        <label for="class_id">班级:</label>
+                        <select name="class_id" id="classId" class="form-control">
+                            <option value="">请选择班级</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group mb-3" id="subjectsGroup" style="display: none;">
+                        <label>科目:</label>
+                        <div id="subjectsContainer">
+                            {% for subject in subjects %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="subjects" value="{{ subject }}" id="subject_{{ forloop.counter }}">
+                                    <label class="form-check-label" for="subject_{{ forloop.counter }}">
+                                        {{ subject }}
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">注册</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function() {
+    // 用户类型切换逻辑
+    $('#userType').change(function() {
+        var userType = $(this).val();
+        if (userType === 'education_admin') {
+            $('#classGroup').hide();
+            $('#subjectsGroup').hide();
+        } else if (userType === 'teacher') {
+            $('#classGroup').hide();
+            $('#subjectsGroup').show();
+        } else {
+            $('#classGroup').show();
+            $('#subjectsGroup').show();
+            loadClasses(); // 加载班级列表
+        }
+    }).trigger('change');
+
+    // 加载班级列表
+    function loadClasses() {
+        var school = $('#school').val();
+        if (school) {
+            $.getJSON("/get_classes/?school=" + encodeURIComponent(school), function(data) {
+                var classSelect = $('#classId');
+                classSelect.empty();
+                classSelect.append($('<option>').val("").text("请选择班级"));
+                data.classes.forEach(function(classId) {
+                    classSelect.append($('<option>').val(classId).text(classId));
+                });
+            });
+        }
+    }
+
+    $('#school').change(loadClasses);
+});
+</script>
+{% endblock %}

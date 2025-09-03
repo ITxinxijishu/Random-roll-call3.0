@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% block title %}登录 - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <h2 class="text-center">用户登录</h2>
+            </div>
+            <div class="card-body">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="user_type" class="form-label">用户类型</label>
+                        <select class="form-select" id="user_type" name="user_type" required>
+                            <option value="student">学生</option>
+                            <option value="class_teacher">班主任</option>
+                            <option value="teacher">教师</option>
+                            <option value="education_administrator">学校管理员</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3" id="schoolGroup" style="display: none;">
+                        <label for="school" class="form-label">学校</label>
+                        <select class="form-select" id="school" name="school">
+                            <option value="">请选择学校</option>
+                            {% for school in schools %}
+                                <option value="{{ school }}">{{ school }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3" id="classGroup" style="display: none;">
+                        <label for="class_id" class="form-label">班级</label>
+                        <select class="form-select" id="class_id" name="class_id">
+                            <option value="">请选择班级</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="username" class="form-label">用户名</label>
+                        <input type="text" class="form-control" id="username" name="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">密码</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">登录</button>
+                </form>
+                
+                <div class="text-center mt-3">
+                    <p>还没有账户？<a href="{% url 'register' %}">立即注册</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function() {
+    // 用户类型切换逻辑
+    $('#user_type').change(function() {
+        var userType = $(this).val();
+        
+        // 根据用户类型显示/隐藏学校和班级字段
+        if (userType === 'student' || userType === 'class_teacher') {
+            $('#schoolGroup').show();
+            
+            if (userType === 'student') {
+                $('#classGroup').show();
+                loadClasses(); // 加载班级列表
+            } else if (userType === 'class_teacher') {
+                $('#classGroup').show();
+                loadClasses(); // 加载班级列表
+            }
+        } else if (userType === 'teacher' || userType === 'education_administrator') {
+            $('#schoolGroup').show();
+            $('#classGroup').hide();
+        } else {
+            $('#schoolGroup').hide();
+            $('#classGroup').hide();
+        }
+    });
+    
+    // 加载班级列表
+    function loadClasses() {
+        var school = $('#school').val();
+        if (school) {
+            $.getJSON("/get_classes/?school=" + encodeURIComponent(school), function(data) {
+                var classSelect = $('#class_id');
+                classSelect.empty();
+                classSelect.append($('<option>').val("").text("请选择班级"));
+                data.classes.forEach(function(classId) {
+                    classSelect.append($('<option>').val(classId).text(classId));
+                });
+            });
+        }
+    }
+    
+    // 学校选择变化时重新加载班级列表
+    $('#school').change(loadClasses);
+    
+    // 页面加载时触发一次用户类型切换事件
+    $('#user_type').trigger('change');
+});
+</script>
+{% endblock %}

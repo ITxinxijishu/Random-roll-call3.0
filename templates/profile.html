@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心</title>
+    <!-- 这里可以引入项目使用的CSS样式 -->
+</head>
+<body>
+    <div class="container mt-5">
+        <h1>个人中心</h1>
+        {% if user %}
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">用户信息</h5>
+                    <p><strong>用户名:</strong> {{ user.username }}</p>
+                    <p><strong>用户类型:</strong> 
+                        {% if user.type == 'student' %}学生
+                        {% elif user.type == 'class_teacher' %}班主任
+                        {% elif user.type == 'teacher' %}教师
+                        {% elif user.type == 'education_administrator' %}教育管理员
+                        {% else %}未知
+                        {% endif %}
+                    </p>
+                    {% if user.school %}
+                        <p><strong>学校:</strong> {{ user.school }}</p>
+                    {% endif %}
+                    {% if user.class %}
+                        <p><strong>班级:</strong> {{ user.class }}</p>
+                    {% endif %}
+                    <a href="{% url 'change_password' %}" class="btn btn-primary mt-3">修改密码</a>
+                    {% if user.type == 'class_teacher' %}
+                        <a href="{% url 'manage_schedule' %}" class="btn btn-secondary mt-3 ms-2">课程表管理</a>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <p>请先<a href="{% url 'login' %}">登录</a></p>
+        {% endif %}
+    </div>
+</body>
+</html>
